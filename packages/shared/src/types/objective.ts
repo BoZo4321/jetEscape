@@ -12,11 +12,10 @@ export interface ObjectiveResult {
   objectiveId: ObjectiveId;
   status: ObjectiveStatus;
   /**
-   * Earned points (0 while pending or skipped).
-   * Canonical score representation (rational vs. fixed integer units)
-   * is still open (brief §10), so this is a plain number for now.
+   * Earned score in integer units (see scoring/units.ts: 1 point = 1000 units).
+   * 0 while pending or skipped.
    */
-  points: number;
-  /** Whether a hint was used (proposed policy: 50% of earned points). */
+  scoreUnits: number;
+  /** Whether a hint was used before submission (earns a configurable share). */
   hintUsed: boolean;
 }
