@@ -44,6 +44,8 @@ export interface RunStore {
   maxUnits(): number;
   /** Test only: the ending and results use this score instead of the real total. null clears it. */
   setScoreOverride(units: number | null): boolean;
+  /** True when the test score override is set: such runs are not sent to the server. */
+  scoreOverridden(): boolean;
   activeMs(): number;
   activeChallenge(): ChallengeDefinition | undefined;
   computerFor(room: number, q: number): Computer | undefined;
@@ -126,6 +128,9 @@ export function createRunStore(env: RunEnv): RunStore {
     },
     maxUnits() {
       return maxUnits;
+    },
+    scoreOverridden() {
+      return override !== null;
     },
     setScoreOverride(units) {
       if (!env.test) return false;

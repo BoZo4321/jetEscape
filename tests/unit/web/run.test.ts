@@ -223,7 +223,9 @@ describe("test helpers", () => {
     expect(makeStore(false).store.setScoreOverride(70_000)).toBe(false);
     const { store } = makeStore(true);
     store.setScoreOverride(70_000);
+    expect(store.scoreOverridden()).toBe(true);
     store.reset();
+    expect(store.scoreOverridden()).toBe(false);
     expect(store.scoreUnits()).toBe(0);
     expect(store.setScoreOverride(101_000)).toBe(false);
   });

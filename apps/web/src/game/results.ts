@@ -1,4 +1,7 @@
-import { NICKNAME_MAX_LENGTH, formatScore, isNicknameExpired, nicknameDeadline, systemClock } from "@jetescape/shared";
+import { NICKNAME_MAX_LENGTH, buildResultPayload, formatScore, isNicknameExpired, nicknameDeadline, systemClock } from "@jetescape/shared";
+import { api } from "../api/client";
+import { flushOutbox, outbox } from "../api/sync";
+import type { LeaderboardEntry } from "../api/types";
 import { $, HT } from "../ui/dom";
 import { fmtT } from "../ui/hud";
 import { close, pop, setCardTheme } from "../ui/popup";
@@ -24,6 +27,23 @@ function lbRows(list: readonly LbEntry[], mine: number): string {
     .join("");
 }
 
+const fromApi = (list: readonly LeaderboardEntry[]): LbEntry[] => list.map((e) => [e.nickname, e.score, e.timeMs]);
+
+/** Sends the finished run through the outbox; resolves with the server rank, "rejected", or null (offline / still queued). */
+async function submitRun(): Promise<number | "rejected" | null> {
+  const payload = buildResultPayload(run.state);
+  if (!payload) return null;
+  outbox.enqueue(payload);
+  for (let attempt = 0; attempt < 2; attempt++) {
+    // A flush already running (e.g. from app start) may not include this run yet: try once more.
+    const mine = (await flushOutbox(true)).find((o) => o.runId === payload.runId);
+    if (mine?.status === "sent") return mine.response.rank;
+    if (mine?.status === "dropped") return "rejected";
+    if (mine?.status === "retry") return null;
+  }
+  return null;
+}
+
 let timer: ReturnType<typeof setInterval> | null = null;
 
 function stopTimer(): void {
@@ -42,27 +62,63 @@ export function showResults(playAgain: () => void): void {
     `${title} — ${line}`,
     `<pre>${art}</pre><p><b>${formatScore(units)}</b> / 100 points · ${fmtT(ms)} at the terminals</p>
      <div class="opts"><input id="nick" maxlength="${NICKNAME_MAX_LENGTH}" placeholder="Your nickname" autocomplete="off" style="${INPUT_STYLE}"></div>
-     <button class="go" id="save">Save to leaderboard</button><p class="sm" id="nickT"></p><ol id="lbEnd" style="margin:12px 0 0;padding-left:22px"></ol>`,
+     <button class="go" id="save">Save to leaderboard</button><p class="sm" id="nickT"></p><p class="sm" id="lbTag"></p><ol id="lbEnd" style="margin:12px 0 0;padding-left:22px"></ol>`,
   );
   setCardTheme(e === "hero" ? "green" : e === "survivor" ? "cyan" : "red");
   const nick = $<HTMLInputElement>("nick");
   const save = $<HTMLButtonElement>("save");
   const note = $("nickT");
-  $("lbEnd").innerHTML = lbRows(getLb(), -1);
+  const tag = $("lbTag");
+  let shown = false;
+  const showLocal = (list: readonly LbEntry[], mine: number, label: string): void => {
+    $("lbEnd").innerHTML = lbRows(list, mine);
+    tag.textContent = label;
+  };
+  showLocal(getLb(), -1, "");
+  void api.getLeaderboard(10).then(
+    (list) => {
+      if (!shown) showLocal(fromApi(list), -1, "");
+    },
+    () => {
+      if (!shown) tag.textContent = "offline";
+    },
+  );
 
-  const saved = (): void => {
-    stopTimer();
-    const name = run.state.nickname ?? "player";
-    const { list, rank } = addLb(name, units, ms);
-    $("lbEnd").innerHTML = lbRows(list, rank);
-    nick.value = name;
-    nick.disabled = true;
-    note.textContent = rank >= 10 ? `You are #${rank + 1}.` : "";
+  const playAgainButton = (): void => {
+    save.disabled = false;
     save.textContent = "Play again";
     save.onclick = () => {
       close();
       playAgain();
     };
+  };
+
+  const saved = (): void => {
+    stopTimer();
+    shown = true;
+    const name = run.state.nickname ?? "player";
+    const local = addLb(name, units, ms);
+    nick.value = name;
+    nick.disabled = true;
+    const offline = (label: string): void => {
+      showLocal(local.list, local.rank, label);
+      note.textContent = local.rank >= 10 ? `You are #${local.rank + 1}.` : "";
+      playAgainButton();
+    };
+    if (run.scoreOverridden()) return offline("test run · not sent");
+    save.disabled = true;
+    save.textContent = "Saving…";
+    void submitRun().then(async (rank) => {
+      if (rank === null) return offline("offline · will be sent when back online");
+      if (rank === "rejected") return offline("offline · the server did not accept this run");
+      try {
+        showLocal(fromApi(await api.getLeaderboard(10)), rank <= 10 ? rank - 1 : -1, "");
+        note.textContent = rank > 10 ? `You are #${rank}.` : "";
+        playAgainButton();
+      } catch {
+        offline("offline");
+      }
+    });
   };
 
   const tick = (): void => {
