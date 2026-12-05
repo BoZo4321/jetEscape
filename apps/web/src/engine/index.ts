@@ -45,6 +45,7 @@ export interface Camera {
 export type TapHandler = (wx: number, wy: number) => boolean | void;
 export type PlayerDraw = (sx: number, sy: number, p: Readonly<Mover>, t: number) => void;
 export type StepHandler = (dt: number, t: number) => void;
+export type GroundCellHandler = (wx: number, wy: number, t: number, o: ShaderOut) => boolean;
 export type AfterGridHandler = (ctx: CanvasRenderingContext2D, U: number) => void;
 
 export interface Mover {
@@ -68,6 +69,7 @@ let me: Mover = { x: 0, y: 0, tx: 0, ty: 0, ph: 0, dir: 1 };
 const taps: TapHandler[] = [];
 const steps: StepHandler[] = [];
 const afterGrid: AfterGridHandler[] = [];
+const groundCells: GroundCellHandler[] = [];
 const defaultPlayerDraw: PlayerDraw = (sx, sy) => putPx(sx, sy, "@", 255, 255, 255);
 let playerDraw: PlayerDraw = defaultPlayerDraw;
 let started = false;
@@ -104,6 +106,10 @@ export function onTap(cb: TapHandler): () => void {
 
 export function onStep(cb: StepHandler): () => void {
   return subscribe(steps, cb);
+}
+
+export function onGroundCell(cb: GroundCellHandler): () => void {
+  return subscribe(groundCells, cb);
 }
 
 export function onAfterGrid(cb: AfterGridHandler): () => void {
@@ -172,7 +178,12 @@ function frame(now: number): void {
     O.c = " ";
     O.bg = null;
     shader(wx / WW, wy / H, wx, wy, t, rnd[k]!, O, k, i, j);
-    const dim = O.bg ? 1 : 0.82;
+    let dim = O.bg ? 1 : 0.82;
+    for (const cb of groundCells)
+      if (cb(wx, wy, t, O)) {
+        dim = 1;
+        break;
+      }
     BC[k] = O.c;
     BR[k] = O.r * dim;
     BG[k] = O.g * dim;

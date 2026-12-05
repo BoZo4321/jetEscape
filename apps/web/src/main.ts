@@ -1,6 +1,7 @@
-import { addObjects, getPlayer, onAfterGrid, setPlayerDraw, setRoomShader, start } from "./engine";
+import { V, addObjects, getPlayer, onAfterGrid, onStep, setPlayerDraw, setRoomShader, start } from "./engine";
 import { G } from "./engine/grid";
 import { dense, mix, nz } from "./engine/math";
+import { computerRings, createComputer } from "./sprites/computer";
 import { createKodee, followPlayer } from "./sprites/kodee";
 import { loadSprites } from "./sprites/loader";
 import { flushPx } from "./sprites/pixels";
@@ -20,7 +21,18 @@ onAfterGrid(flushPx);
 
 start();
 
+const PC_X = [0.3, 0.5, 0.7];
+const PC_Y = 0.5;
+const pcs = PC_X.map((fx, q) => createComputer(fx * V.WW, PC_Y * V.H, q));
+onStep(() => {
+  pcs.forEach((p, n) => {
+    p.x = PC_X[n]! * V.WW;
+    p.y = PC_Y * V.H;
+  });
+});
+computerRings(pcs);
+
 const me = getPlayer();
 const kodee = createKodee(me.x + 16 * G.cw, me.y);
-addObjects([kodee]);
+addObjects([...pcs, kodee]);
 followPlayer(kodee);

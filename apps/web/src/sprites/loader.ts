@@ -1,3 +1,4 @@
+import type { AsciiGrid } from "./ascii";
 import type { PixelImage } from "./pixels";
 
 export type SpriteKey =
@@ -30,6 +31,7 @@ const FILES: Record<SpriteKey, string> = {
 export interface SpriteEntry {
   img: HTMLImageElement;
   cache: Map<string, PixelImage>;
+  grid: Map<string, AsciiGrid>;
   nat: PixelImage | null;
 }
 
@@ -43,7 +45,7 @@ export function loadSprites(base = "assets/"): void {
   for (const k of Object.keys(FILES) as SpriteKey[]) {
     const im = new Image();
     im.onload = () => {
-      SPR[k] = { img: im, cache: new Map(), nat: null };
+      SPR[k] = { img: im, cache: new Map(), grid: new Map(), nat: null };
     };
     im.src = base + FILES[k];
   }
