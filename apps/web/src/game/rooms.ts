@@ -27,6 +27,7 @@ import { close, isOpen, pop } from "../ui/popup";
 import { CH, type QuizData } from "./challenges";
 import { mgBinary } from "./minigames/binary";
 import { mgQuiz } from "./minigames/quiz";
+import { mgStack } from "./minigames/stack";
 import { run } from "./run";
 import { RS } from "./state";
 
@@ -103,7 +104,9 @@ function openChallenge(o: Computer): void {
   const c = run.computerFor(RS.room, o.q);
   const def = CH[RS.room]?.[o.q];
   if (!c || !def || !run.dispatch({ type: "OPEN_COMPUTER", computerId: c.id })) return;
-  if (def.t === "binary") mgBinary(def);
+  if (def.t === "quiz") mgQuiz(def);
+  else if (def.t === "binary") mgBinary(def);
+  else if (def.t === "stack") mgStack(def);
   else mgQuiz(CH[1]![0] as QuizData);
 }
 
