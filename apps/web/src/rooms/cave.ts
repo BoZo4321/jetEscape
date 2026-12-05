@@ -24,15 +24,30 @@ export const CAGE_AT = { x: 0.75, y: 0.62 } as const;
 const SIGN = "FREE KODEE";
 
 export interface CaveState {
+  /** Time the hero ending lifted the bars, 0 if not. */
   freed: number;
+  /** Time the black hole opened under the cage, 0 if not. */
+  sinkT0: number;
+  /** Screen y of the hole line; everything below it is clipped while sinking. */
+  holeY: number;
+  /** Kodee has left the cage and is drawn as a follower. */
+  petOut: boolean;
   pcs: readonly Computer[];
 }
 
-export const CS: CaveState = { freed: 0, pcs: [] };
+export const CS: CaveState = { freed: 0, sinkT0: 0, holeY: 0, petOut: false, pcs: [] };
 
 export function resetCave(pcs: readonly Computer[]): void {
   CS.freed = 0;
+  CS.sinkT0 = 0;
+  CS.holeY = 0;
+  CS.petOut = false;
   CS.pcs = pcs;
+}
+
+/** World position of the hole that opens under the cage. */
+export function holeAt(): { x: number; y: number } {
+  return { x: CAGE_AT.x * V.WW, y: CAGE_AT.y * V.H + 0.015 * V.U };
 }
 
 function caveExit(X: number, Y: number, t: number, o: ShaderOut): boolean {
@@ -191,7 +206,7 @@ export function createCrystal(m: number, ph: number, s0: number): WorldObject {
   };
 }
 
-function drawCage(x: number, y: number, t: number): void {
+function drawCage(x: number, y: number, t: number, clip: number | null): void {
   const s = V.U;
   const { cw, chh } = G;
   const lift = CS.freed ? Math.min(1, (t - CS.freed) * 1.2) : 0;
@@ -202,11 +217,12 @@ function drawCage(x: number, y: number, t: number): void {
     return [d > 0.85 ? "o" : d > 0.6 ? "=" : ".", 255 * (0.5 + 0.5 * d), 60, 210, "#14041a"];
   });
   const pose = RS.room === 3 && RS.doorOpen && !CS.freed ? "sad" : "shocked";
-  const KP = pixGrid(pose, 30, true);
-  if (KP) {
-    queuePx(KP, x, y - 0.01 * s, false, false);
-    if (lift < 1)
-      queueFn(y + 0.001, (ctx) => {
+  const KP = CS.petOut ? null : pixGrid(pose, 30, true);
+  if (KP) queuePx(KP, x, y - 0.01 * s, false, false, clip);
+  if (lift < 1)
+    queueFn(
+      y + 0.001,
+      (ctx) => {
         ctx.fillStyle = "rgba(205,215,255,.9)";
         for (let b = 0; b < 9; b++) {
           const bx = x - w / 2 + (b * w) / 8;
@@ -214,8 +230,9 @@ function drawCage(x: number, y: number, t: number): void {
           const bot = y - lift * h * 0.95;
           if (bot > top + 2) ctx.fillRect(Math.round(bx - 1), top, 3, bot - top);
         }
-      });
-  }
+      },
+      clip,
+    );
   if (lift < 1)
     for (let b = 0; b < 9; b++) {
       const bx = x - w / 2 + (b * w) / 8;
@@ -229,5 +246,17 @@ function drawCage(x: number, y: number, t: number): void {
 }
 
 export function createCage(): WorldObject {
-  return { x: 0, y: 0, draw: (sx, sy, t) => outlined(() => drawCage(sx, sy, t), [255, 80, 220]) };
+  return {
+    x: 0,
+    y: 0,
+    draw: (sx, sy, t) => {
+      if (!CS.sinkT0) return outlined(() => drawCage(sx, sy, t, null), [255, 80, 220]);
+      const sk = Math.max(0, t - CS.sinkT0 - 0.9) * 0.16 * V.U;
+      if (sk > 0.45 * V.U) return;
+      G.clipJ = Math.floor(CS.holeY / G.chh);
+      const set = outlined(() => drawCage(sx, sy + sk, t, CS.holeY), [255, 80, 220]);
+      G.clipJ = -1;
+      return set;
+    },
+  };
 }

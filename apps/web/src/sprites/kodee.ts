@@ -36,7 +36,7 @@ export function createKodee(x: number, y: number, pose: KodeePose = "dancing"): 
   return k;
 }
 
-function followGap(k: Kodee): number {
+export function followGap(k: Kodee): number {
   const ps = pixelSize(V.U);
   const sam = nativePx("s2_0");
   const kod = pixGrid(k.pose, KODEE_ROWS, true);

@@ -1,14 +1,12 @@
-import { onAfterGrid, setPlayerDraw, start } from "./engine";
+import { onAfterGrid, start } from "./engine";
 import { pointsToUnits } from "@jetescape/shared";
 import { TEST } from "./game/config";
 import { build, initRooms } from "./game/rooms";
 import { run } from "./game/run";
 import { loadSprites } from "./sprites/loader";
 import { flushPx } from "./sprites/pixels";
-import { drawSamurai } from "./sprites/samurai";
 
 loadSprites();
-setPlayerDraw(drawSamurai);
 onAfterGrid(flushPx);
 
 start();

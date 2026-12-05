@@ -1,9 +1,10 @@
 import { $ } from "../ui/dom";
 import { toast } from "../ui/hud";
 import { close, pop, setCardTheme } from "../ui/popup";
+import { startEnding } from "./ending";
 import { run } from "./run";
 
-/** SYSTEM READY popup after the final terminal. The ending scene itself is C9. */
+/** SYSTEM READY popup after the final terminal; REBOOT starts the ending scene. */
 export function rebootPrompt(): void {
   pop(
     "SYSTEM READY",
@@ -17,6 +18,6 @@ export function rebootPrompt(): void {
       return;
     }
     const e = run.state.ending;
-    toast(e === "hero" ? "System rebooted. The cage opens!" : e === "survivor" ? "The floor collapses under the cage…" : "The system crashes. The ground opens…");
+    if (e) startEnding(e, performance.now() / 1000);
   };
 }

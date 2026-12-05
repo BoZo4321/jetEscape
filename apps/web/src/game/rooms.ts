@@ -34,6 +34,8 @@ import { mgQuiz } from "./minigames/quiz";
 import { mgRegex } from "./minigames/regex";
 import { mgStack } from "./minigames/stack";
 import { TEST } from "./config";
+import { endingActive, endingBlocksInput, exitCave, initEnding, resetEnding } from "./ending";
+import { showResults } from "./results";
 import { rebootPrompt } from "./reboot";
 import { run } from "./run";
 import { RS } from "./state";
@@ -159,11 +161,16 @@ export function use(t: Target): void {
       toast(RS.room === 3 ? "Locked. Reboot the system first." : "Locked. Finish or skip every computer in this room first.");
       return;
     }
+    if (RS.room === 3) {
+      exitCave(performance.now() / 1000);
+      return;
+    }
     if (RS.room > 0) run.dispatch({ type: "EXIT_ROOM" });
     if (RS.room < 3) build(RS.room + 1);
     return;
   }
   const o = t.o;
+  if (endingActive()) return;
   if (o.q === -1) {
     welcome(o);
     return;
@@ -184,6 +191,7 @@ export function build(i: number): void {
   pending = null;
   clearParticles();
   resetPond();
+  resetEnding();
   clearObjects();
   resetPlayer();
   const def = ROOMS[i]!;
@@ -258,8 +266,14 @@ export function initRooms(): void {
       use(p);
     }
   });
+  initEnding(() =>
+    showResults(() => {
+      run.reset();
+      build(0);
+    }),
+  );
   onTap((wx, y) => {
-    if (isOpen()) return true;
+    if (isOpen() || endingBlocksInput()) return true;
     const x = wx - getCamX();
     for (const { t, b } of boxes()) {
       const [x0, y0, x1, y1] = b;
