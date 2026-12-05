@@ -1,4 +1,5 @@
 import { startOutbox } from "./api/sync";
+import { initBooth } from "./booth/booth";
 import { onAfterGrid, start } from "./engine";
 import { pointsToUnits } from "@jetescape/shared";
 import { TEST } from "./game/config";
@@ -14,6 +15,7 @@ start();
 initRooms();
 build(0);
 startOutbox();
+initBooth();
 
 declare global {
   interface Window {
