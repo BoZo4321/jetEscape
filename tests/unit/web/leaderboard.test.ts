@@ -10,8 +10,9 @@ describe("local leaderboard", () => {
   it("90.0 at 05:00 ranks above 90.0 at 06:00", () => {
     const s = memory();
     addLb("slow", 90_000, 360_000, s);
-    const list = addLb("fast", 90_000, 300_000, s);
+    const { list, rank } = addLb("fast", 90_000, 300_000, s);
     expect(list.map((e) => e[0])).toEqual(["fast", "slow"]);
+    expect(rank).toBe(0);
   });
 
   it("sorts by score desc, then time asc, ties keep save order", () => {
@@ -28,7 +29,7 @@ describe("local leaderboard", () => {
   it("stores [name, score, timeMs] under bb_lb3 and starts empty", () => {
     const s = memory();
     expect(getLb(s)).toEqual([]);
-    addLb("kodee", 72_500, 401_000, s);
+    expect(addLb("kodee", 72_500, 401_000, s).rank).toBe(0);
     expect(JSON.parse(s.data.get(LB_KEY)!)).toEqual([["kodee", 72.5, 401_000]]);
   });
 

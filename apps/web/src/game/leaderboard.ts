@@ -34,15 +34,21 @@ export function getLb(store: LbStorage | null = storage()): LbEntry[] {
   return [];
 }
 
-/** Saves a run and returns the sorted list. */
-export function addLb(name: string, scoreUnits: number, timeMs: number, store: LbStorage | null = storage()): LbEntry[] {
-  const list = sortLb([...getLb(store), [name, scoreUnits / UNITS_PER_POINT, timeMs]]).slice(0, LB_KEEP);
+/** Saves a run; returns the sorted list and the new entry's index in it (-1 if it fell off the end). */
+export function addLb(
+  name: string,
+  scoreUnits: number,
+  timeMs: number,
+  store: LbStorage | null = storage(),
+): { list: LbEntry[]; rank: number } {
+  const entry: LbEntry = [name, scoreUnits / UNITS_PER_POINT, timeMs];
+  const list = sortLb([...getLb(store), entry]).slice(0, LB_KEEP);
   try {
     store?.setItem(LB_KEY, JSON.stringify(list));
   } catch {
     /* storage full or blocked: keep the in-memory list */
   }
-  return list;
+  return { list, rank: list.indexOf(entry) };
 }
 
 export function lbUnits(e: LbEntry): number {
