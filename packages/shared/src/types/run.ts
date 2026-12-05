@@ -34,8 +34,10 @@ export interface GridPosition {
   y: number;
 }
 
-/** Persisted run snapshot (brief §10). Types only, no logic. */
+/** Persisted run snapshot (brief §10). */
 export interface RunState {
+  /** Snapshot shape version (schemas/RUN_STATE_SCHEMA_VERSION); bump on shape change. */
+  schemaVersion: 1;
   runId: string;
   eventId: string;
   challengeVersion: string;

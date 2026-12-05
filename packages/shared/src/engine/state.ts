@@ -20,6 +20,7 @@ export function createRunState(
     for (const o of challenge.objectives) objectiveResults[o.id] = pendingObjective(o.id);
   }
   return {
+    schemaVersion: 1,
     runId: params.runId,
     eventId: params.eventId,
     challengeVersion: content.version,
