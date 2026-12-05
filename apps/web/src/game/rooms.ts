@@ -15,9 +15,11 @@ import {
   type WorldObject,
 } from "../engine";
 import { G } from "../engine/grid";
+import { hash } from "../engine/math";
 import { createPlant, officeDoorSign, officeGround } from "../rooms/office";
 import { clearParticles, particles, type ParticleFx } from "../rooms/particles";
-import { TEMP_DOOR, stubDoorSign, stubGround, stubGroundWithDoor } from "../rooms/stub";
+import { FOREST_BUSHES, FOREST_TREES, createBush, createHollow, createTree, forestGround, type Hollow } from "../rooms/forest";
+import { stubGround } from "../rooms/stub";
 import { computerRings, createComputer, type Computer } from "../sprites/computer";
 import { $ } from "../ui/dom";
 import { onRoomButton, setActiveRoom, setProgress, setRoomName, setTimer, toast } from "../ui/hud";
@@ -36,7 +38,7 @@ interface RoomDef {
   minY: number;
   ground: RoomShader;
   sign: (() => void) | null;
-  doorBox: ((camX: number) => Box) | null;
+  doorBox: ((camX: number) => Box | null) | null;
 }
 
 export const ROOMS: readonly RoomDef[] = [
@@ -54,9 +56,9 @@ export const ROOMS: readonly RoomDef[] = [
     prod: "IntelliJ IDEA",
     fx: "fly",
     minY: 0.22,
-    ground: stubGroundWithDoor,
-    sign: stubDoorSign,
-    doorBox: (camX) => [TEMP_DOOR.x0 * V.WW - camX, TEMP_DOOR.y0 * V.H, TEMP_DOOR.x1 * V.WW - camX, TEMP_DOOR.y1 * V.H],
+    ground: forestGround,
+    sign: null,
+    doorBox: () => hollow?.box ?? null,
   },
   { name: "Pond", prod: "PyCharm", fx: "spark", minY: 0.24, ground: stubGround, sign: null, doorBox: null },
   { name: "Cave", prod: "WebStorm", fx: "drip", minY: 0.33, ground: stubGround, sign: null, doorBox: null },
@@ -82,6 +84,7 @@ const WELCOME = `<p>JetBrains builds the IDEs millions of developers use every d
 const PCS: Computer[] = [];
 let placed: Placed[] = [];
 let pending: Target | null = null;
+let hollow: Hollow | null = null;
 let ready = false;
 
 function sync(): void {
@@ -110,8 +113,8 @@ function approach(t: Target): { x: number; y: number } {
 function boxes(): { t: Target; b: Box }[] {
   const out: { t: Target; b: Box }[] = [];
   for (const o of PCS) if (o.box) out.push({ t: { k: "pc", o }, b: o.box });
-  const db = ROOMS[RS.room]!.doorBox;
-  if (db) out.push({ t: { k: "door" }, b: db(getCamX()) });
+  const db = ROOMS[RS.room]!.doorBox?.(getCamX());
+  if (db) out.push({ t: { k: "door" }, b: db });
   return out;
 }
 
@@ -157,6 +160,7 @@ export function build(i: number): void {
   setRoomShader(def.ground, def.minY);
   placed = [];
   PCS.length = 0;
+  hollow = null;
   const at = (X: number, Y: number, o: WorldObject): void => {
     o.x = X * V.WW;
     o.y = Y * V.H;
@@ -175,6 +179,10 @@ export function build(i: number): void {
       at(X, 0.5, pc);
       PCS.push(pc);
     }
+    FOREST_TREES.forEach(([X, Y], n) => at(X, Y, createTree(0.55 + 0.2 * hash(n), n)));
+    for (const [X, Y] of FOREST_BUSHES) at(X, Y, createBush());
+    hollow = createHollow();
+    at(0.93, 0.47, hollow);
   }
   sync();
   addObjects(placed.map((p) => p.o));
