@@ -46,6 +46,7 @@ export type TapHandler = (wx: number, wy: number) => boolean | void;
 export type PlayerDraw = (sx: number, sy: number, p: Readonly<Mover>, t: number) => void;
 export type StepHandler = (dt: number, t: number) => void;
 export type GroundCellHandler = (wx: number, wy: number, t: number, o: ShaderOut) => boolean;
+export type FrameHandler = (t: number, dt: number) => void;
 export type AfterGridHandler = (ctx: CanvasRenderingContext2D, U: number) => void;
 
 export interface Mover {
@@ -70,6 +71,9 @@ const taps: TapHandler[] = [];
 const steps: StepHandler[] = [];
 const afterGrid: AfterGridHandler[] = [];
 const groundCells: GroundCellHandler[] = [];
+const afterGround: FrameHandler[] = [];
+const beforeDraw: FrameHandler[] = [];
+let lastFrame = 0;
 const defaultPlayerDraw: PlayerDraw = (sx, sy) => putPx(sx, sy, "@", 255, 255, 255);
 let playerDraw: PlayerDraw = defaultPlayerDraw;
 let started = false;
@@ -110,6 +114,18 @@ export function onStep(cb: StepHandler): () => void {
 
 export function onGroundCell(cb: GroundCellHandler): () => void {
   return subscribe(groundCells, cb);
+}
+
+export function onAfterGround(cb: FrameHandler): () => void {
+  return subscribe(afterGround, cb);
+}
+
+export function onBeforeDraw(cb: FrameHandler): () => void {
+  return subscribe(beforeDraw, cb);
+}
+
+export function getCamX(): number {
+  return camX;
 }
 
 export function onAfterGrid(cb: AfterGridHandler): () => void {
@@ -162,6 +178,8 @@ function step(dt: number, t: number): void {
 
 function frame(now: number): void {
   const t = now / 1000;
+  const fdt = lastFrame ? Math.min(0.1, (now - lastFrame) / 1000) : 1 / 30;
+  lastFrame = now;
   const { W, H, U, WW } = V;
   camX += (cl(me.x - W * 0.42, 0, WW - W) - camX) * 0.1;
   const { N, cols, cw, chh, rnd, BC, BR, BG, BB, BK, WT, OB } = G;
@@ -190,6 +208,7 @@ function frame(now: number): void {
     BB[k] = O.b * dim;
     BK[k] = O.bg;
   }
+  for (const cb of afterGround) cb(t, fdt);
   if (V.trans < 0.5) {
     const list: { o: WorldObject | null; y: number }[] = objs.map((o) => ({ o, y: o.y }));
     list.push({ o: null, y: me.y });
@@ -203,6 +222,7 @@ function frame(now: number): void {
       else playerDraw(sx, sy, me, t);
     }
   }
+  for (const cb of beforeDraw) cb(t, fdt);
   draw(runAfterGrid);
 }
 

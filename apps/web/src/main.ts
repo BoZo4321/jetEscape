@@ -1,38 +1,35 @@
-import { V, addObjects, getPlayer, onAfterGrid, onStep, setPlayerDraw, setRoomShader, start } from "./engine";
-import { G } from "./engine/grid";
-import { dense, mix, nz } from "./engine/math";
+import { V, addObjects, onAfterGrid, onAfterGround, onBeforeDraw, onStep, setPlayerDraw, setRoomShader, start } from "./engine";
+import { createPlant, officeDoorSign, officeGround } from "./rooms/office";
+import { particles } from "./rooms/particles";
 import { computerRings, createComputer } from "./sprites/computer";
-import { createKodee, followPlayer } from "./sprites/kodee";
 import { loadSprites } from "./sprites/loader";
 import { flushPx } from "./sprites/pixels";
 import { drawSamurai } from "./sprites/samurai";
 
-setRoomShader((_X, _Y, wx, wy, _t, r, o) => {
-  const L = 0.15 + 0.45 * nz(wx * 0.012, wy * 0.02) + 0.1 * (r - 0.5);
-  o.c = dense(L);
-  o.r = mix(30, 138, L);
-  o.g = mix(34, 147, L);
-  o.b = mix(48, 168, L);
-});
-
 loadSprites();
 setPlayerDraw(drawSamurai);
 onAfterGrid(flushPx);
+setRoomShader(officeGround, 0.36);
 
 start();
 
-const PC_X = [0.3, 0.5, 0.7];
-const PC_Y = 0.5;
-const pcs = PC_X.map((fx, q) => createComputer(fx * V.WW, PC_Y * V.H, q));
+const pc = createComputer(0.5 * V.WW, 0.56 * V.H, -1);
+const plants: [number, number, ReturnType<typeof createPlant>][] = (
+  [
+    [0.06, 0.4, 1.1],
+    [0.83, 0.42, 0.9],
+    [0.24, 0.36, 0.7],
+  ] as const
+).map(([X, Y, s]) => [X, Y, createPlant(X * V.WW, Y * V.H, s)]);
 onStep(() => {
-  pcs.forEach((p, n) => {
-    p.x = PC_X[n]! * V.WW;
-    p.y = PC_Y * V.H;
-  });
+  pc.x = 0.5 * V.WW;
+  pc.y = 0.56 * V.H;
+  for (const [X, Y, p] of plants) {
+    p.x = X * V.WW;
+    p.y = Y * V.H;
+  }
 });
-computerRings(pcs);
-
-const me = getPlayer();
-const kodee = createKodee(me.x + 16 * G.cw, me.y);
-addObjects([...pcs, kodee]);
-followPlayer(kodee);
+computerRings([pc]);
+addObjects([pc, ...plants.map(([, , p]) => p)]);
+onAfterGround(officeDoorSign);
+onBeforeDraw((t, dt) => particles(t, dt, "dust"));
