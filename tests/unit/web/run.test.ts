@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { computerAt, createRunStore, roomIdAt, type RunStore } from "../../../apps/web/src/game/run";
-import { DEFAULT_CONTENT } from "../../../packages/shared/src";
+import { DEFAULT_CONTENT, formatScore, maxScoreUnits, totalScoreUnits } from "../../../packages/shared/src";
 
 const makeStore = () => {
   let now = 1_000_000;
@@ -153,5 +153,31 @@ describe("cave rules", () => {
     store.dispatch({ type: "REBOOT" });
     expect(store.state.ending).toBe("system-failure");
     expect(store.isDoorOpen(3)).toBe(false);
+  });
+});
+
+describe("full score", () => {
+  it("all correct answers in rooms 1–3 total exactly 100 (27 + 30 + 43)", () => {
+    const { store } = makeStore();
+    store.dispatch({ type: "START" });
+    const perRoom: number[] = [];
+    let before = 0;
+    for (const room of [1, 2, 3]) {
+      for (const q of [0, 1, 2]) {
+        store.dispatch({ type: "OPEN_COMPUTER", computerId: store.computerFor(room, q)!.id });
+        for (;;) {
+          answerActive(store, true);
+          store.dispatch({ type: "CLOSE_FEEDBACK" });
+          if (store.state.phase !== "challenge-active") break;
+        }
+      }
+      const total = totalScoreUnits(Object.values(store.state.objectiveResults));
+      perRoom.push(total - before);
+      before = total;
+      if (room < 3) store.dispatch({ type: "EXIT_ROOM" });
+    }
+    expect(perRoom.map(formatScore)).toEqual(["27.0", "30.0", "43.0"]);
+    expect(formatScore(before)).toBe("100.0");
+    expect(before).toBe(maxScoreUnits(DEFAULT_CONTENT.challenges));
   });
 });

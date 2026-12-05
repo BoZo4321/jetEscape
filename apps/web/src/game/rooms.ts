@@ -25,13 +25,15 @@ import { computerRings, createComputer, type Computer } from "../sprites/compute
 import { $ } from "../ui/dom";
 import { onRoomButton, setActiveRoom, setProgress, setRoomName, setTimer, toast } from "../ui/hud";
 import { close, isOpen, pop } from "../ui/popup";
-import { CH, type QuizData } from "./challenges";
+import { CH, KOTLIN } from "./challenges";
 import { mgBinary } from "./minigames/binary";
 import { mgBug } from "./minigames/bug";
+import { mgGit } from "./minigames/git";
 import { mgMerge } from "./minigames/merge";
 import { mgQuiz } from "./minigames/quiz";
 import { mgRegex } from "./minigames/regex";
 import { mgStack } from "./minigames/stack";
+import { rebootPrompt } from "./reboot";
 import { run } from "./run";
 import { RS } from "./state";
 
@@ -123,7 +125,7 @@ function openChallenge(o: Computer): void {
   else if (def.t === "regex") mgRegex(def);
   else if (def.t === "merge") mgMerge(def);
   else if (def.t === "bug") mgBug(def);
-  else mgQuiz(CH[1]![0] as QuizData);
+  else if (def.t === "final") mgGit(def, () => mgQuiz(KOTLIN, rebootPrompt));
 }
 
 function approach(t: Target): { x: number; y: number } {
