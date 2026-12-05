@@ -1,0 +1,10 @@
+:root{color-scheme:dark;--bg:#07080c;--ink:#e8ecf4;--dim:#8a93a8;--acc:#21d789;--warn:#ff5c8a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "JetBrains Mono",Consolas,monospace;overflow:hidden;display:flex;flex-direction:column}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.stage{position:relative;flex:1;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,#111522 0%,#05060a 75%)}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%}
+#g{filter:blur(6px) saturate(1.5);opacity:.75;mix-blend-mode:screen;pointer-events:none}
+.crt{position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.22) 0 1px,transparent 1px 3px),radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.65) 100%);animation:fl 4s infinite steps(1)}
+@keyframes fl{0%{opacity:1}47%{opacity:.93}48%{opacity:1}83%{opacity:.96}}
