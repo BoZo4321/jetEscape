@@ -35,7 +35,6 @@ export function mgRegex(c: ShellSpec): void {
     `<b>Policy:</b> a valid code is exactly <b>2 uppercase letters followed by exactly 3 digits</b>, and nothing else. Step 1: decide for each code whether it follows the policy. Step 2: pick the pattern that enforces it.`,
     `<div class="lbl">1 // Allow or block each code</div><div id="rows"></div>
      <div class="lbl">2 // Pick the validation rule</div>
-     <div class="legend"><span><code>^</code> start of the code</span><span><code>$</code> end of the code</span><span><code>[A-Z]</code> one uppercase letter</span><span><code>[0-9]</code> one digit</span><span><code>{2}</code> exactly 2 times</span><span><code>+</code> 1 or more times</span></div>
      <div id="rules"></div>`,
     "",
   );
@@ -82,7 +81,7 @@ export function mgRegex(c: ShellSpec): void {
     const good = k === 5 && pick === 0;
     fin(
       good ? "good" : k || pick === 0 ? "part" : "badx",
-      `<b>${k}/5 codes right, rule ${pick === 0 ? "A is correct" : `${"ABC"[pick]} is wrong; the right one is A`}.</b> <code>^[A-Z]{2}[0-9]{3}$</code> reads: start, exactly 2 letters, exactly 3 digits, end. Rule B uses <code>+</code> ("one or more"), so it would also let ABC123 and AB12 through. Rule C expects the digits first. JetBrains IDEs can check a regex against sample text right in the editor.`,
+      `<b>${k}/5 codes right, rule ${pick === 0 ? "A is correct" : `${"ABC"[pick]} is wrong; the right one is A`}.</b> Only rule A allows AB123 and XY987 and blocks the other three codes. Rule B would also let ABC123 and AB12 through. Rule C would block both valid codes. JetBrains IDEs can check a regex against sample text right in the editor.`,
       () => {
         closeFeedback();
         close();
