@@ -25,6 +25,7 @@ import { $ } from "../ui/dom";
 import { onRoomButton, setActiveRoom, setProgress, setRoomName, setTimer, toast } from "../ui/hud";
 import { close, isOpen, pop } from "../ui/popup";
 import { CH, type QuizData } from "./challenges";
+import { mgBinary } from "./minigames/binary";
 import { mgQuiz } from "./minigames/quiz";
 import { run } from "./run";
 import { RS } from "./state";
@@ -100,8 +101,10 @@ function updHud(): void {
 
 function openChallenge(o: Computer): void {
   const c = run.computerFor(RS.room, o.q);
-  if (!c || !run.dispatch({ type: "OPEN_COMPUTER", computerId: c.id })) return;
-  mgQuiz(CH[1]![0] as QuizData);
+  const def = CH[RS.room]?.[o.q];
+  if (!c || !def || !run.dispatch({ type: "OPEN_COMPUTER", computerId: c.id })) return;
+  if (def.t === "binary") mgBinary(def);
+  else mgQuiz(CH[1]![0] as QuizData);
 }
 
 function approach(t: Target): { x: number; y: number } {
