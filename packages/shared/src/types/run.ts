@@ -1,11 +1,29 @@
 import type { ChallengeId } from "./challenge";
 import type { ObjectiveId, ObjectiveResult } from "./objective";
 import type { ComputerId, RoomId } from "./room";
+import type { EndingConfig } from "../endings/endings";
 
 export type Ending = "system-failure" | "survivor" | "hero";
 
 // TODO: exact set of statuses not defined in the brief yet.
 export type CompletionStatus = "in-progress" | "finished";
+
+/**
+ * Engine state machine (brief §9):
+ * intro -> room-exploration -> challenge-active -> challenge-feedback
+ *       -> room-exploration -> ... -> ending
+ */
+export type GamePhase =
+  | "intro"
+  | "room-exploration"
+  | "challenge-active"
+  | "challenge-feedback"
+  | "ending";
+
+/** Configuration frozen into a run when it starts. */
+export interface GameConfig {
+  endings: EndingConfig;
+}
 
 export interface GridPosition {
   x: number;
@@ -17,9 +35,9 @@ export interface RunState {
   runId: string;
   eventId: string;
   challengeVersion: string;
-  // TODO: shape of frozen event config not defined yet.
-  frozenConfig: unknown;
+  frozenConfig: GameConfig;
   assignedChallengeIds: readonly ChallengeId[];
+  phase: GamePhase;
   currentRoom: RoomId;
   playerPosition: GridPosition;
   activeComputerId: ComputerId | null;

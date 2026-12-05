@@ -6,7 +6,6 @@ import {
   compareRuns,
   computeObjectiveUnits,
   formatScore,
-  markHintUsed,
   maxScoreUnits,
   pendingObjective,
   skipObjective,
@@ -62,29 +61,12 @@ describe("objective scoring", () => {
     expect(skipObjective(r)).toEqual(r);
   });
 
-  it("hint before submission halves the earned score", () => {
-    const r = submitObjective(markHintUsed(pendingObjective("x")), 13, CORRECT);
-    expect(r.scoreUnits).toBe(6_500);
-  });
-
-  it("hint after lock is ignored", () => {
-    const r = submitObjective(pendingObjective("x"), 13, CORRECT);
-    expect(markHintUsed(r)).toEqual(r);
-  });
-
-  it("hint share is configurable", () => {
-    expect(computeObjectiveUnits(10, CORRECT, true, { hintPercent: 25 })).toBe(2_500);
-    expect(computeObjectiveUnits(10, CORRECT, true, { hintPercent: 100 })).toBe(10_000);
-  });
-
   it("partial credit rounds down to whole units", () => {
-    expect(computeObjectiveUnits(13, { correct: 2, total: 3 }, false)).toBe(8_666);
-    expect(computeObjectiveUnits(13, { correct: 2, total: 3 }, true)).toBe(4_333);
+    expect(computeObjectiveUnits(13, { correct: 2, total: 3 })).toBe(8_666);
   });
 
-  it("rejects invalid correctness and config", () => {
-    expect(() => computeObjectiveUnits(5, { correct: 2, total: 1 }, false)).toThrow(RangeError);
-    expect(() => computeObjectiveUnits(5, CORRECT, true, { hintPercent: 150 })).toThrow(RangeError);
+  it("rejects invalid correctness", () => {
+    expect(() => computeObjectiveUnits(5, { correct: 2, total: 1 })).toThrow(RangeError);
   });
 
   it("total counts only locked objectives", () => {
@@ -92,10 +74,10 @@ describe("objective scoring", () => {
       submitObjective(pendingObjective("a"), 5, CORRECT),
       skipObjective(pendingObjective("b")),
       pendingObjective("c"),
-      submitObjective(markHintUsed(pendingObjective("d")), 12, CORRECT),
+      submitObjective(pendingObjective("d"), 12, CORRECT),
       undefined,
     ];
-    expect(totalScoreUnits(results)).toBe(11_000);
+    expect(totalScoreUnits(results)).toBe(17_000);
   });
 });
 

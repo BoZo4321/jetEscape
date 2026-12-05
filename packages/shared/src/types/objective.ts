@@ -16,6 +16,4 @@ export interface ObjectiveResult {
    * 0 while pending or skipped.
    */
   scoreUnits: number;
-  /** Whether a hint was used before submission (earns a configurable share). */
-  hintUsed: boolean;
 }

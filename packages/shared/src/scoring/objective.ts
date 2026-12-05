@@ -1,5 +1,4 @@
 import type { ObjectiveId, ObjectiveResult } from "../types";
-import { DEFAULT_SCORING_CONFIG, type ScoringConfig } from "./config";
 import { pointsToUnits } from "./units";
 
 /**
@@ -14,37 +13,24 @@ export interface Correctness {
 export const CORRECT: Correctness = { correct: 1, total: 1 };
 export const INCORRECT: Correctness = { correct: 0, total: 1 };
 
-export function pendingObjective(objectiveId: ObjectiveId): ObjectiveResult {
-  return { objectiveId, status: "pending", scoreUnits: 0, hintUsed: false };
+export function isValidCorrectness({ correct, total }: Correctness): boolean {
+  return Number.isInteger(correct) && Number.isInteger(total) && total > 0 && correct >= 0 && correct <= total;
 }
 
-/** Records hint use. Only counts before the objective is locked or skipped. */
-export function markHintUsed(result: ObjectiveResult): ObjectiveResult {
-  if (result.status !== "pending" || result.hintUsed) return result;
-  return { ...result, hintUsed: true };
+export function pendingObjective(objectiveId: ObjectiveId): ObjectiveResult {
+  return { objectiveId, status: "pending", scoreUnits: 0 };
 }
 
 /**
  * Score for one objective in integer units.
- * Allocation rule: floor(weight × correct / total), then
- * floor(× hintPercent / 100) if a hint was used. Always rounds down.
+ * Allocation rule: floor(weight × correct / total), always rounds down.
  */
-export function computeObjectiveUnits(
-  weightPoints: number,
-  correctness: Correctness,
-  hintUsed: boolean,
-  config: ScoringConfig = DEFAULT_SCORING_CONFIG,
-): number {
+export function computeObjectiveUnits(weightPoints: number, correctness: Correctness): number {
   const { correct, total } = correctness;
-  if (!Number.isInteger(correct) || !Number.isInteger(total) || total <= 0 || correct < 0 || correct > total) {
+  if (!isValidCorrectness(correctness)) {
     throw new RangeError(`Invalid correctness: ${correct}/${total}`);
   }
-  const { hintPercent } = config;
-  if (!Number.isInteger(hintPercent) || hintPercent < 0 || hintPercent > 100) {
-    throw new RangeError(`Invalid hintPercent: ${hintPercent}`);
-  }
-  const earned = Math.floor((pointsToUnits(weightPoints) * correct) / total);
-  return hintUsed ? Math.floor((earned * hintPercent) / 100) : earned;
+  return Math.floor((pointsToUnits(weightPoints) * correct) / total);
 }
 
 /**
@@ -55,13 +41,12 @@ export function submitObjective(
   result: ObjectiveResult,
   weightPoints: number,
   correctness: Correctness,
-  config: ScoringConfig = DEFAULT_SCORING_CONFIG,
 ): ObjectiveResult {
   if (result.status !== "pending") return result;
   return {
     ...result,
     status: "locked",
-    scoreUnits: computeObjectiveUnits(weightPoints, correctness, result.hintUsed, config),
+    scoreUnits: computeObjectiveUnits(weightPoints, correctness),
   };
 }
 

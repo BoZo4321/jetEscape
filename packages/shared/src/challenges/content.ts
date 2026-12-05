@@ -5,6 +5,9 @@ import type {
   RoomId,
 } from "../types";
 
+/** Version of the challenge content set; bump when definitions change. */
+export const CHALLENGE_VERSION = "0.1.0-placeholder";
+
 /** Fixed room order, same for every player (brief §1). */
 export const ROOM_ORDER: readonly RoomId[] = ["intro", "forest", "pond", "cave"];
 
