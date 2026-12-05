@@ -32,6 +32,7 @@ export function createRunState(
     activeStage: null,
     drafts: {},
     objectiveResults,
+    answers: {},
     activeStartedAt: null,
     accumulatedTimeMs: 0,
     sessionStartedAt: params.sessionStartedAt,

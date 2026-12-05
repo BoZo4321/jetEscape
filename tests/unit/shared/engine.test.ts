@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
   CHALLENGES,
-  CORRECT,
-  INCORRECT,
   createRunState,
   gameReducer as rawReducer,
 } from "../../../packages/shared/src";
-import type { GameAction, GameConfig, RunState } from "../../../packages/shared/src";
+import type { ObjectiveAnswer, GameAction, GameConfig, RunState } from "../../../packages/shared/src";
+
+const RIGHT: ObjectiveAnswer = { kind: "placeholder", correct: true };
+const WRONG: ObjectiveAnswer = { kind: "placeholder", correct: false };
 
 const ENV = { clock: { now: () => 0 } };
 const gameReducer = (s: RunState, a: GameAction): RunState => rawReducer(s, a, ENV);
@@ -25,7 +26,7 @@ const solve = (state: RunState, computerId: string, stages: string[], correct = 
   let s = gameReducer(state, { type: "OPEN_COMPUTER", computerId });
   for (const stage of stages) {
     for (const id of objectivesOf(stage)) {
-      s = gameReducer(s, { type: "SUBMIT", objectiveId: id, correctness: correct ? CORRECT : INCORRECT });
+      s = gameReducer(s, { type: "SUBMIT", objectiveId: id, answer: correct ? RIGHT : WRONG });
     }
     s = gameReducer(s, { type: "CLOSE_FEEDBACK" });
   }
@@ -59,7 +60,7 @@ describe("flow", () => {
   it("open -> submit -> feedback -> close returns to the room", () => {
     let s = play(fresh(), { type: "START" }, { type: "OPEN_COMPUTER", computerId: "forest-1" });
     expect(s).toMatchObject({ phase: "challenge-active", activeComputerId: "forest-1", activeStage: 0 });
-    s = gameReducer(s, { type: "SUBMIT", objectiveId: "forest-quiz", correctness: CORRECT });
+    s = gameReducer(s, { type: "SUBMIT", objectiveId: "forest-quiz", answer: RIGHT });
     expect(s.phase).toBe("challenge-feedback");
     expect(s.objectiveResults["forest-quiz"]).toMatchObject({ status: "locked", scoreUnits: 5_000 });
     s = gameReducer(s, { type: "CLOSE_FEEDBACK" });
@@ -71,9 +72,9 @@ describe("flow", () => {
       type: "OPEN_COMPUTER",
       computerId: "pond-2",
     });
-    s = gameReducer(s, { type: "SUBMIT", objectiveId: "pond-regex.classification", correctness: CORRECT });
+    s = gameReducer(s, { type: "SUBMIT", objectiveId: "pond-regex.classification", answer: RIGHT });
     expect(s.phase).toBe("challenge-active");
-    s = gameReducer(s, { type: "SUBMIT", objectiveId: "pond-regex.pattern", correctness: INCORRECT });
+    s = gameReducer(s, { type: "SUBMIT", objectiveId: "pond-regex.pattern", answer: WRONG });
     expect(s.phase).toBe("challenge-feedback");
   });
 
@@ -82,7 +83,7 @@ describe("flow", () => {
       type: "OPEN_COMPUTER",
       computerId: "pond-2",
     });
-    s = gameReducer(s, { type: "SUBMIT", objectiveId: "pond-regex.classification", correctness: CORRECT });
+    s = gameReducer(s, { type: "SUBMIT", objectiveId: "pond-regex.classification", answer: RIGHT });
     s = gameReducer(s, { type: "SKIP" });
     expect(s.phase).toBe("challenge-feedback");
     expect(s.objectiveResults["pond-regex.classification"]).toMatchObject({ status: "locked", scoreUnits: 6_000 });
@@ -94,11 +95,11 @@ describe("flow", () => {
     s = gameReducer(s, { type: "OPEN_COMPUTER", computerId: "cave-3" });
     expect(s).toMatchObject({ phase: "challenge-active", activeStage: 0 });
     for (const id of objectivesOf("cave-git-rescue")) {
-      s = gameReducer(s, { type: "SUBMIT", objectiveId: id, correctness: CORRECT });
+      s = gameReducer(s, { type: "SUBMIT", objectiveId: id, answer: RIGHT });
     }
     s = gameReducer(s, { type: "CLOSE_FEEDBACK" });
     expect(s).toMatchObject({ phase: "challenge-active", activeComputerId: "cave-3", activeStage: 1 });
-    s = play(s, { type: "SUBMIT", objectiveId: "cave-kotlin-quiz", correctness: CORRECT }, { type: "CLOSE_FEEDBACK" });
+    s = play(s, { type: "SUBMIT", objectiveId: "cave-kotlin-quiz", answer: RIGHT }, { type: "CLOSE_FEEDBACK" });
     expect(s).toMatchObject({ phase: "room-exploration", activeComputerId: null });
   });
 
@@ -139,7 +140,7 @@ describe("only one computer at a time", () => {
       fresh(),
       { type: "START" },
       { type: "OPEN_COMPUTER", computerId: "forest-1" },
-      { type: "SUBMIT", objectiveId: "forest-quiz", correctness: CORRECT },
+      { type: "SUBMIT", objectiveId: "forest-quiz", answer: RIGHT },
     );
     expect(s.phase).toBe("challenge-feedback");
     expect(gameReducer(s, { type: "OPEN_COMPUTER", computerId: "forest-2" })).toBe(s);
@@ -221,7 +222,7 @@ describe("reboot", () => {
 describe("actions that make no sense leave the state unchanged", () => {
   it("SUBMIT / SKIP / CLOSE_FEEDBACK with no computer open", () => {
     const s = play(fresh(), { type: "START" });
-    expect(gameReducer(s, { type: "SUBMIT", objectiveId: "forest-quiz", correctness: CORRECT })).toBe(s);
+    expect(gameReducer(s, { type: "SUBMIT", objectiveId: "forest-quiz", answer: RIGHT })).toBe(s);
     expect(gameReducer(s, { type: "SKIP" })).toBe(s);
     expect(gameReducer(s, { type: "CLOSE_FEEDBACK" })).toBe(s);
   });
@@ -231,7 +232,7 @@ describe("actions that make no sense leave the state unchanged", () => {
     const actions: GameAction[] = [
       { type: "OPEN_COMPUTER", computerId: "intro-info" },
       { type: "OPEN_COMPUTER", computerId: "forest-1" },
-      { type: "SUBMIT", objectiveId: "forest-quiz", correctness: CORRECT },
+      { type: "SUBMIT", objectiveId: "forest-quiz", answer: RIGHT },
       { type: "SKIP" },
       { type: "CLOSE_FEEDBACK" },
       { type: "EXIT_ROOM" },
@@ -255,7 +256,7 @@ describe("actions that make no sense leave the state unchanged", () => {
 
   it("SUBMIT for an objective of a different challenge", () => {
     const s = play(fresh(), { type: "START" }, { type: "OPEN_COMPUTER", computerId: "forest-1" });
-    expect(gameReducer(s, { type: "SUBMIT", objectiveId: "forest-binary", correctness: CORRECT })).toBe(s);
+    expect(gameReducer(s, { type: "SUBMIT", objectiveId: "forest-binary", answer: RIGHT })).toBe(s);
   });
 
   it("second SUBMIT for the same objective does not change points", () => {
@@ -263,8 +264,8 @@ describe("actions that make no sense leave the state unchanged", () => {
       type: "OPEN_COMPUTER",
       computerId: "pond-2",
     });
-    s = gameReducer(s, { type: "SUBMIT", objectiveId: "pond-regex.classification", correctness: INCORRECT });
-    expect(gameReducer(s, { type: "SUBMIT", objectiveId: "pond-regex.classification", correctness: CORRECT })).toBe(s);
+    s = gameReducer(s, { type: "SUBMIT", objectiveId: "pond-regex.classification", answer: WRONG });
+    expect(gameReducer(s, { type: "SUBMIT", objectiveId: "pond-regex.classification", answer: RIGHT })).toBe(s);
   });
 
   it("SUBMIT while feedback is shown is ignored", () => {
@@ -272,15 +273,23 @@ describe("actions that make no sense leave the state unchanged", () => {
       fresh(),
       { type: "START" },
       { type: "OPEN_COMPUTER", computerId: "forest-1" },
-      { type: "SUBMIT", objectiveId: "forest-quiz", correctness: INCORRECT },
+      { type: "SUBMIT", objectiveId: "forest-quiz", answer: WRONG },
     );
-    expect(gameReducer(s, { type: "SUBMIT", objectiveId: "forest-quiz", correctness: CORRECT })).toBe(s);
+    expect(gameReducer(s, { type: "SUBMIT", objectiveId: "forest-quiz", answer: RIGHT })).toBe(s);
     expect(gameReducer(s, { type: "SKIP" })).toBe(s);
   });
 
-  it("SUBMIT with invalid correctness is ignored", () => {
+  it("SUBMIT with a malformed answer is ignored", () => {
     const s = play(fresh(), { type: "START" }, { type: "OPEN_COMPUTER", computerId: "forest-1" });
-    expect(gameReducer(s, { type: "SUBMIT", objectiveId: "forest-quiz", correctness: { correct: 2, total: 1 } })).toBe(s);
+    const bad = { kind: "binary", digits: "2026" } as unknown as ObjectiveAnswer;
+    expect(gameReducer(s, { type: "SUBMIT", objectiveId: "forest-quiz", answer: bad })).toBe(s);
+  });
+
+  it("stores the first answer only", () => {
+    let s = play(clearForest(play(fresh(), { type: "START" })), { type: "EXIT_ROOM" }, { type: "OPEN_COMPUTER", computerId: "pond-2" });
+    s = gameReducer(s, { type: "SUBMIT", objectiveId: "pond-regex.classification", answer: WRONG });
+    s = gameReducer(s, { type: "SUBMIT", objectiveId: "pond-regex.classification", answer: RIGHT });
+    expect(s.answers["pond-regex.classification"]).toEqual(WRONG);
   });
 
   it("every action after the ending is ignored", () => {
@@ -301,7 +310,7 @@ describe("actions that make no sense leave the state unchanged", () => {
   it("reducer never mutates the input state", () => {
     const s = play(fresh(), { type: "START" }, { type: "OPEN_COMPUTER", computerId: "forest-1" });
     const snapshot = structuredClone(s);
-    gameReducer(s, { type: "SUBMIT", objectiveId: "forest-quiz", correctness: CORRECT });
+    gameReducer(s, { type: "SUBMIT", objectiveId: "forest-quiz", answer: RIGHT });
     expect(s).toEqual(snapshot);
   });
 });

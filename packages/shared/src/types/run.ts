@@ -1,3 +1,4 @@
+import type { ObjectiveAnswer } from "./answer";
 import type { ChallengeId } from "./challenge";
 import type { ObjectiveId, ObjectiveResult } from "./objective";
 import type { ComputerId, RoomId } from "./room";
@@ -46,6 +47,8 @@ export interface RunState {
   // TODO: typed drafts per ChallengeType come with the answer/draft unions.
   drafts: Partial<Record<ChallengeId, unknown>>;
   objectiveResults: Partial<Record<ObjectiveId, ObjectiveResult>>;
+  /** First (scored) answer per objective; sent to the server for recomputation. */
+  answers: Partial<Record<ObjectiveId, ObjectiveAnswer>>;
   /** Epoch ms when the current timed segment started, null when not timing. */
   activeStartedAt: number | null;
   accumulatedTimeMs: number;

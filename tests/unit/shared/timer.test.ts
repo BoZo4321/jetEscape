@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
   CHALLENGES,
-  CORRECT,
   activeTimeMs,
   createRunState,
   gameReducer,
 } from "../../../packages/shared/src";
-import type { GameAction, RunState } from "../../../packages/shared/src";
+import type { ObjectiveAnswer, GameAction, RunState } from "../../../packages/shared/src";
+
+const RIGHT: ObjectiveAnswer = { kind: "placeholder", correct: true };
+const WRONG: ObjectiveAnswer = { kind: "placeholder", correct: false };
 
 /** Fake clock: time only moves when the test says so. */
 const fakeClock = (start = 1_000_000) => {
@@ -46,7 +48,7 @@ describe("ranked timer", () => {
     let s = step(step(fresh, { type: "START" }), { type: "OPEN_COMPUTER", computerId: "forest-1" });
     clock.advance(7_000);
     expect(activeTimeMs(s, clock)).toBe(7_000);
-    s = step(s, { type: "SUBMIT", objectiveId: "forest-quiz", correctness: CORRECT });
+    s = step(s, { type: "SUBMIT", objectiveId: "forest-quiz", answer: RIGHT });
     expect(s).toMatchObject({ accumulatedTimeMs: 7_000, activeStartedAt: null });
   });
 
@@ -62,7 +64,7 @@ describe("ranked timer", () => {
     const { clock, step, fresh } = setup();
     let s = step(step(fresh, { type: "START" }), { type: "OPEN_COMPUTER", computerId: "forest-1" });
     clock.advance(5_000);
-    s = step(s, { type: "SUBMIT", objectiveId: "forest-quiz", correctness: CORRECT });
+    s = step(s, { type: "SUBMIT", objectiveId: "forest-quiz", answer: RIGHT });
     clock.advance(20_000); // reading feedback
     s = step(s, { type: "CLOSE_FEEDBACK" });
     clock.advance(15_000); // walking
@@ -80,10 +82,10 @@ describe("ranked timer", () => {
     }
     s = step(step(s, { type: "EXIT_ROOM" }), { type: "OPEN_COMPUTER", computerId: "pond-2" });
     clock.advance(3_000);
-    s = step(s, { type: "SUBMIT", objectiveId: "pond-regex.classification", correctness: CORRECT });
+    s = step(s, { type: "SUBMIT", objectiveId: "pond-regex.classification", answer: RIGHT });
     expect(s.activeStartedAt).not.toBeNull();
     clock.advance(2_000);
-    s = step(s, { type: "SUBMIT", objectiveId: "pond-regex.pattern", correctness: CORRECT });
+    s = step(s, { type: "SUBMIT", objectiveId: "pond-regex.pattern", answer: RIGHT });
     expect(s).toMatchObject({ accumulatedTimeMs: 5_000, activeStartedAt: null });
   });
 
@@ -102,14 +104,14 @@ describe("ranked timer", () => {
     s = step(s, { type: "OPEN_COMPUTER", computerId: "cave-3" });
     clock.advance(30_000); // Git
     for (const id of objectivesOf("cave-git-rescue")) {
-      s = step(s, { type: "SUBMIT", objectiveId: id, correctness: CORRECT });
+      s = step(s, { type: "SUBMIT", objectiveId: id, answer: RIGHT });
     }
     expect(s).toMatchObject({ phase: "challenge-feedback", accumulatedTimeMs: 30_000, activeStartedAt: null });
     clock.advance(10_000); // Git feedback, not counted
     s = step(s, { type: "CLOSE_FEEDBACK" });
     expect(s).toMatchObject({ phase: "challenge-active", activeStage: 1, activeStartedAt: clock.now() });
     clock.advance(12_000); // Kotlin
-    s = step(s, { type: "SUBMIT", objectiveId: "cave-kotlin-quiz", correctness: CORRECT });
+    s = step(s, { type: "SUBMIT", objectiveId: "cave-kotlin-quiz", answer: RIGHT });
     expect(s.accumulatedTimeMs).toBe(42_000);
 
     clock.advance(5_000);
@@ -126,7 +128,7 @@ describe("ranked timer", () => {
     const startedAt = s.activeStartedAt;
     clock.advance(3_000);
     expect(step(s, { type: "OPEN_COMPUTER", computerId: "forest-2" })).toBe(s);
-    expect(step(s, { type: "SUBMIT", objectiveId: "forest-binary", correctness: CORRECT })).toBe(s);
+    expect(step(s, { type: "SUBMIT", objectiveId: "forest-binary", answer: RIGHT })).toBe(s);
     expect(s.activeStartedAt).toBe(startedAt);
   });
 
@@ -136,7 +138,7 @@ describe("ranked timer", () => {
     clock.advance(4_000);
     s = JSON.parse(JSON.stringify(s)) as RunState; // page closed and reopened
     clock.advance(6_000);
-    s = step(s, { type: "SUBMIT", objectiveId: "forest-quiz", correctness: CORRECT });
+    s = step(s, { type: "SUBMIT", objectiveId: "forest-quiz", answer: RIGHT });
     expect(s.accumulatedTimeMs).toBe(10_000);
   });
 
@@ -145,7 +147,7 @@ describe("ranked timer", () => {
     let s = step(step(fresh, { type: "START" }), { type: "OPEN_COMPUTER", computerId: "forest-1" });
     clock.advance(-5_000);
     expect(activeTimeMs(s, clock)).toBe(0);
-    s = step(s, { type: "SUBMIT", objectiveId: "forest-quiz", correctness: CORRECT });
+    s = step(s, { type: "SUBMIT", objectiveId: "forest-quiz", answer: RIGHT });
     expect(s.accumulatedTimeMs).toBe(0);
   });
 });

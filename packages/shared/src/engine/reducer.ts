@@ -1,5 +1,6 @@
 import { determineEnding } from "../endings";
-import { isValidCorrectness, maxScoreUnits, skipObjective, submitObjective, totalScoreUnits } from "../scoring";
+import { evaluateObjective } from "../evaluators";
+import { maxScoreUnits, skipObjective, submitObjective, totalScoreUnits } from "../scoring";
 import type { RunState } from "../types";
 import type { GameAction } from "./actions";
 import { stopTimer, type Clock } from "./clock";
@@ -62,13 +63,15 @@ export function gameReducer(state: RunState, action: GameAction, env: EngineEnv)
       const objective = challenge?.objectives.find((o) => o.id === action.objectiveId);
       const current = state.objectiveResults[action.objectiveId];
       if (challenge === undefined || objective === undefined || current?.status !== "pending") return state;
-      if (!isValidCorrectness(action.correctness)) return state;
+      const correctness = evaluateObjective(challenge, objective.id, action.answer);
+      if (correctness === null) return state; // answer does not fit this challenge
       const next: RunState = {
         ...state,
         objectiveResults: {
           ...state.objectiveResults,
-          [objective.id]: submitObjective(current, objective.weight, action.correctness),
+          [objective.id]: submitObjective(current, objective.weight, correctness),
         },
+        answers: { ...state.answers, [objective.id]: action.answer },
       };
       return isChallengeDone(next, challenge)
         ? { ...stopTimer(next, env.clock.now()), phase: "challenge-feedback" }
