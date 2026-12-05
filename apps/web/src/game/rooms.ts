@@ -33,6 +33,7 @@ import { mgMerge } from "./minigames/merge";
 import { mgQuiz } from "./minigames/quiz";
 import { mgRegex } from "./minigames/regex";
 import { mgStack } from "./minigames/stack";
+import { TEST } from "./config";
 import { rebootPrompt } from "./reboot";
 import { run } from "./run";
 import { RS } from "./state";
@@ -274,7 +275,7 @@ export function initRooms(): void {
   });
   onRoomButton((i) => {
     close();
-    run.startAt(i);
+    run.startAt(i, TEST);
     build(i);
   });
 }

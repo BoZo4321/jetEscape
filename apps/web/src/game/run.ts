@@ -1,14 +1,18 @@
+import { TEST } from "./config";
 import {
   DEFAULT_CONTENT,
   activeChallenge,
   activeTimeMs,
   createRunState,
+  determineEnding,
   gameReducer,
   isComputerDone,
   isComputerUnlocked,
   isFinalRoom,
   isRoomDone,
+  maxScoreUnits,
   systemClock,
+  totalScoreUnits,
   type ChallengeDefinition,
   type Clock,
   type Computer,
@@ -24,6 +28,8 @@ export interface RunEnv {
   newId: () => string;
   eventId: string;
   content?: GameContent;
+  /** Enables test-only helpers (score override). */
+  test?: boolean;
 }
 
 export interface RunStore {
@@ -31,7 +37,13 @@ export interface RunStore {
   readonly content: GameContent;
   dispatch(action: GameAction): boolean;
   reset(): void;
-  startAt(room: number): void;
+  /** Fresh run inside `room`. With skipEarlier, earlier rooms are passed with real SKIPs (test runs). */
+  startAt(room: number, skipEarlier?: boolean): void;
+  /** Score shown at the ending: the real total, or the test override. */
+  scoreUnits(): number;
+  maxUnits(): number;
+  /** Test only: the ending and results use this score instead of the real total. null clears it. */
+  setScoreOverride(units: number | null): boolean;
   activeMs(): number;
   activeChallenge(): ChallengeDefinition | undefined;
   computerFor(room: number, q: number): Computer | undefined;
@@ -62,6 +74,24 @@ export function createRunStore(env: RunEnv): RunStore {
   const fresh = (): RunState =>
     createRunState({ runId: env.newId(), eventId: env.eventId, sessionStartedAt: env.clock.now() }, content);
   let state = fresh();
+  let override: number | null = null;
+  const maxUnits = maxScoreUnits(content.challenges);
+  const reduce = (action: GameAction): boolean => {
+    const next = gameReducer(state, action, { clock: env.clock, random: env.random, content });
+    if (next === state) return false;
+    state = next;
+    return true;
+  };
+  const skipRoom = (room: number): void => {
+    for (const c of scored(room)) {
+      if (!reduce({ type: "OPEN_COMPUTER", computerId: c.id })) continue;
+      while (state.phase === "challenge-active") {
+        reduce({ type: "SKIP" });
+        reduce({ type: "CLOSE_FEEDBACK" });
+      }
+    }
+    reduce({ type: "EXIT_ROOM" });
+  };
   const scored = (room: number): Computer[] => {
     const id = roomIdAt(content, room);
     return content.computers.filter((c) => c.room === id && c.stages.length > 0);
@@ -72,18 +102,36 @@ export function createRunStore(env: RunEnv): RunStore {
     },
     content,
     dispatch(action) {
-      const next = gameReducer(state, action, { clock: env.clock, random: env.random, content });
-      if (next === state) return false;
-      state = next;
+      if (!reduce(action)) return false;
+      if (action.type === "REBOOT" && override !== null)
+        state = { ...state, ending: determineEnding(override, maxUnits, state.frozenConfig.endings) };
       return true;
     },
     reset() {
       state = fresh();
+      override = null;
     },
-    startAt(room) {
+    startAt(room, skipEarlier = false) {
       state = fresh();
+      override = null;
       const id = roomIdAt(content, room);
-      if (room > 0 && id !== undefined) state = { ...state, phase: "room-exploration", currentRoom: id };
+      if (room <= 0 || id === undefined) return;
+      if (skipEarlier) {
+        reduce({ type: "START" });
+        for (let r = 1; r < room; r++) skipRoom(r);
+      } else state = { ...state, phase: "room-exploration", currentRoom: id };
+    },
+    scoreUnits() {
+      return override ?? totalScoreUnits(Object.values(state.objectiveResults));
+    },
+    maxUnits() {
+      return maxUnits;
+    },
+    setScoreOverride(units) {
+      if (!env.test) return false;
+      if (units !== null && (!Number.isSafeInteger(units) || units < 0 || units > maxUnits)) return false;
+      override = units;
+      return true;
     },
     activeMs() {
       return activeTimeMs(state, env.clock);
@@ -121,4 +169,4 @@ const newId = (): string =>
     ? crypto.randomUUID()
     : `run-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
 
-export const run: RunStore = createRunStore({ clock: systemClock, random: Math.random, newId, eventId: "local" });
+export const run: RunStore = createRunStore({ clock: systemClock, random: Math.random, newId, eventId: "local", test: TEST });

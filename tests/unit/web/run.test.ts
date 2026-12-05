@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { computerAt, createRunStore, roomIdAt, type RunStore } from "../../../apps/web/src/game/run";
 import { DEFAULT_CONTENT, formatScore, maxScoreUnits, totalScoreUnits } from "../../../packages/shared/src";
 
-const makeStore = () => {
+const makeStore = (test = false) => {
   let now = 1_000_000;
   let n = 0;
   const store = createRunStore({
@@ -10,6 +10,7 @@ const makeStore = () => {
     random: () => 0.5,
     newId: () => `run-${++n}`,
     eventId: "test",
+    test,
   });
   return { store, advance: (ms: number) => (now += ms) };
 };
@@ -179,5 +180,69 @@ describe("full score", () => {
     expect(perRoom.map(formatScore)).toEqual(["27.0", "30.0", "43.0"]);
     expect(formatScore(before)).toBe("100.0");
     expect(before).toBe(maxScoreUnits(DEFAULT_CONTENT.challenges));
+  });
+});
+
+describe("test helpers", () => {
+  const rebootFromCave = (store: RunStore) => {
+    store.startAt(3, true);
+    for (const q of [0, 1, 2]) {
+      store.dispatch({ type: "OPEN_COMPUTER", computerId: store.computerFor(3, q)!.id });
+      while (store.state.phase === "challenge-active") {
+        store.dispatch({ type: "SKIP" });
+        store.dispatch({ type: "CLOSE_FEEDBACK" });
+      }
+    }
+  };
+
+  it("startAt(3, true) skips forest and pond with real SKIPs so REBOOT works", () => {
+    const { store } = makeStore(true);
+    rebootFromCave(store);
+    expect(store.state.currentRoom).toBe("cave");
+    expect(store.roomProgress(1)).toBe(3);
+    expect(store.roomProgress(2)).toBe(3);
+    expect(store.dispatch({ type: "REBOOT" })).toBe(true);
+    expect(store.state.ending).toBe("system-failure");
+    expect(store.scoreUnits()).toBe(0);
+  });
+
+  it.each([
+    [70_000, "survivor"],
+    [40_000, "system-failure"],
+    [90_000, "hero"],
+  ] as const)("a score override of %i gives %s", (units, ending) => {
+    const { store } = makeStore(true);
+    rebootFromCave(store);
+    expect(store.setScoreOverride(units)).toBe(true);
+    store.dispatch({ type: "REBOOT" });
+    expect(store.state.ending).toBe(ending);
+    expect(store.scoreUnits()).toBe(units);
+  });
+
+  it("the override is refused outside TEST and cleared by a new run", () => {
+    expect(makeStore(false).store.setScoreOverride(70_000)).toBe(false);
+    const { store } = makeStore(true);
+    store.setScoreOverride(70_000);
+    store.reset();
+    expect(store.scoreUnits()).toBe(0);
+    expect(store.setScoreOverride(101_000)).toBe(false);
+  });
+
+  it("a full correct run without override ends as hero with 100.0", () => {
+    const { store } = makeStore(true);
+    store.dispatch({ type: "START" });
+    for (const room of [1, 2, 3]) {
+      for (const q of [0, 1, 2]) {
+        store.dispatch({ type: "OPEN_COMPUTER", computerId: store.computerFor(room, q)!.id });
+        while (store.state.phase === "challenge-active") {
+          answerActive(store, true);
+          store.dispatch({ type: "CLOSE_FEEDBACK" });
+        }
+      }
+      if (room < 3) store.dispatch({ type: "EXIT_ROOM" });
+    }
+    store.dispatch({ type: "REBOOT" });
+    expect(store.state.ending).toBe("hero");
+    expect(formatScore(store.scoreUnits())).toBe("100.0");
   });
 });
