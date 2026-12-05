@@ -29,7 +29,8 @@ export type RoomShader = (
 export interface WorldObject {
   x: number;
   y: number;
-  draw(sx: number, sy: number, t: number): void;
+  refl?: boolean;
+  draw(sx: number, sy: number, t: number): number[] | void;
 }
 
 export interface Camera {
@@ -193,7 +194,7 @@ function frame(now: number): void {
   const k = fdt * PROTO_FPS;
   const { W, H, U, WW } = V;
   camX += (cl(me.x - W * 0.42, 0, WW - W) - camX) * (1 - Math.pow(0.9, k));
-  const { N, cols, cw, chh, rnd, BC, BR, BG, BB, BK, WT, OB } = G;
+  const { N, cols, rows, cw, chh, rnd, BC, BR, BG, BB, BK, WT, OB } = G;
   BC.fill(" ");
   BK.fill(null);
   WT.fill(0);
@@ -224,13 +225,36 @@ function frame(now: number): void {
     const list: { o: WorldObject | null; y: number }[] = objs.map((o) => ({ o, y: o.y }));
     list.push({ o: null, y: me.y });
     list.sort((p, q) => p.y - q.y);
+    const refl: [number[], number][] = [];
     for (const it of list) {
       const x = it.o ? it.o.x : me.x;
       const sx = x - camX;
       const sy = it.y;
       if (sx < -0.4 * U || sx > W + 0.4 * U) continue;
-      if (it.o) it.o.draw(sx, sy, t);
-      else playerDraw(sx, sy, me, t);
+      if (it.o) {
+        const set = it.o.draw(sx, sy, t);
+        if (it.o.refl && set) refl.push([set, sy]);
+      } else playerDraw(sx, sy, me, t);
+    }
+    for (const [set, by] of refl) {
+      const jb = Math.floor(by / chh);
+      for (const k of set) {
+        const i = k % cols;
+        const j = (k / cols) | 0;
+        if (j > jb) continue;
+        const j2 = 2 * jb - j + 1;
+        const i2 = i + Math.round(Math.sin(t * 3 + j * 0.7) * 0.7);
+        if (j2 < 0 || j2 >= rows || i2 < 0 || i2 >= cols) continue;
+        const k2 = j2 * cols + i2;
+        if (!WT[k2] || OB[k2]) continue;
+        const fade = 1 - cl((j2 - jb) / (rows * 0.35));
+        if (BC[k] === " ") continue;
+        BC[k2] = BC[k]!;
+        BR[k2] = BR[k]! * 0.35 * fade + 15;
+        BG[k2] = BG[k]! * 0.4 * fade + 25;
+        BB[k2] = BB[k]! * 0.5 * fade + 45;
+        BK[k2] = null;
+      }
     }
   }
   for (const cb of beforeDraw) cb(t, fdt);

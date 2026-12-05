@@ -75,8 +75,8 @@ export function drawTree(x: number, y: number, o: Tree, t: number): void {
   );
 }
 
-export function createTree(s: number, ph: number): Tree {
-  const o: Tree = { x: 0, y: 0, s, ph, draw: (sx, sy, t) => outlined(() => drawTree(sx, sy, o, t)) };
+export function createTree(s: number, ph: number, refl = false): Tree {
+  const o: Tree = { x: 0, y: 0, s, ph, refl, draw: (sx, sy, t) => outlined(() => drawTree(sx, sy, o, t)) };
   return o;
 }
 

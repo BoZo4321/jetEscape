@@ -19,6 +19,7 @@ import { hash } from "../engine/math";
 import { createPlant, officeDoorSign, officeGround } from "../rooms/office";
 import { clearParticles, particles, type ParticleFx } from "../rooms/particles";
 import { FOREST_BUSHES, FOREST_TREES, createBush, createHollow, createTree, forestGround, type Hollow } from "../rooms/forest";
+import { POND_ROCKS, POND_TREES, createRock, pondDoorBox, pondDoorSign, pondGround, pondStep, resetPond } from "../rooms/pond";
 import { stubGround } from "../rooms/stub";
 import { computerRings, createComputer, type Computer } from "../sprites/computer";
 import { $ } from "../ui/dom";
@@ -62,7 +63,7 @@ export const ROOMS: readonly RoomDef[] = [
     sign: null,
     doorBox: () => hollow?.box ?? null,
   },
-  { name: "Pond", prod: "PyCharm", fx: "spark", minY: 0.24, ground: stubGround, sign: null, doorBox: null },
+  { name: "Pond", prod: "PyCharm", fx: "spark", minY: 0.24, ground: pondGround, sign: pondDoorSign, doorBox: pondDoorBox },
   { name: "Cave", prod: "WebStorm", fx: "drip", minY: 0.33, ground: stubGround, sign: null, doorBox: null },
 ];
 
@@ -160,6 +161,7 @@ export function build(i: number): void {
   RS.room = i;
   pending = null;
   clearParticles();
+  resetPond();
   clearObjects();
   resetPlayer();
   const def = ROOMS[i]!;
@@ -189,6 +191,14 @@ export function build(i: number): void {
     for (const [X, Y] of FOREST_BUSHES) at(X, Y, createBush());
     hollow = createHollow();
     at(0.93, 0.47, hollow);
+  } else if (i === 2) {
+    for (const [q, X] of [0.3, 0.5, 0.7].entries()) {
+      const pc = createComputer(0, 0, q);
+      at(X, 0.56, pc);
+      PCS.push(pc);
+    }
+    POND_TREES.forEach(([X, Y], n) => at(X, Y, createTree(0.5 + 0.15 * hash(n), n, true)));
+    POND_ROCKS.forEach(([X, Y, r], n) => at(X, Y, createRock(r, hash(n * 3.7))));
   }
   sync();
   addObjects(placed.map((p) => p.o));
@@ -203,7 +213,8 @@ export function initRooms(): void {
   computerRings(PCS);
   onAfterGround(() => ROOMS[RS.room]!.sign?.());
   onBeforeDraw((t, dt) => particles(t, dt, ROOMS[RS.room]!.fx));
-  onStep(() => {
+  onStep((dt, t) => {
+    if (RS.room === 2) pondStep(dt, t);
     for (const p of placed) {
       p.o.x = p.X * V.WW;
       p.o.y = p.Y * V.H;
