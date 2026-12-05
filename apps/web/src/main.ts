@@ -1,5 +1,7 @@
-import { onAfterGrid, setPlayerDraw, setRoomShader, start } from "./engine";
+import { addObjects, getPlayer, onAfterGrid, setPlayerDraw, setRoomShader, start } from "./engine";
+import { G } from "./engine/grid";
 import { dense, mix, nz } from "./engine/math";
+import { createKodee, followPlayer } from "./sprites/kodee";
 import { loadSprites } from "./sprites/loader";
 import { flushPx } from "./sprites/pixels";
 import { drawSamurai } from "./sprites/samurai";
@@ -17,3 +19,8 @@ setPlayerDraw(drawSamurai);
 onAfterGrid(flushPx);
 
 start();
+
+const me = getPlayer();
+const kodee = createKodee(me.x + 16 * G.cw, me.y);
+addObjects([kodee]);
+followPlayer(kodee);
