@@ -55,6 +55,8 @@ export interface RunState {
   /** Epoch ms when the current timed segment started, null when not timing. */
   activeStartedAt: number | null;
   accumulatedTimeMs: number;
+  /** Active ms per challenge; sums to accumulatedTimeMs. Sent to the server. */
+  challengeTimeMs: Partial<Record<ChallengeId, number>>;
   /** Epoch ms. */
   sessionStartedAt: number;
   completionStatus: CompletionStatus;

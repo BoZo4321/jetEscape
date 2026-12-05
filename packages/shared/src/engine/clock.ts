@@ -1,4 +1,4 @@
-import type { RunState } from "../types";
+import type { ChallengeId, RunState } from "../types";
 
 /**
  * Time source injected into the engine. Must return epoch milliseconds
@@ -16,12 +16,14 @@ export function segmentMs(startedAt: number, now: number): number {
   return Math.max(0, now - startedAt);
 }
 
-/** Closes the running timer segment, if any, and adds it to the total. */
-export function stopTimer(state: RunState, now: number): RunState {
+/** Closes the running timer segment, if any, and adds it to the total and to the challenge. */
+export function stopTimer(state: RunState, now: number, challengeId: ChallengeId): RunState {
   if (state.activeStartedAt === null) return state;
+  const ms = segmentMs(state.activeStartedAt, now);
   return {
     ...state,
-    accumulatedTimeMs: state.accumulatedTimeMs + segmentMs(state.activeStartedAt, now),
+    accumulatedTimeMs: state.accumulatedTimeMs + ms,
+    challengeTimeMs: { ...state.challengeTimeMs, [challengeId]: (state.challengeTimeMs[challengeId] ?? 0) + ms },
     activeStartedAt: null,
   };
 }

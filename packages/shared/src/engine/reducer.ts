@@ -77,7 +77,7 @@ export function gameReducer(state: RunState, action: GameAction, env: EngineEnv)
         answers: { ...state.answers, [objective.id]: action.answer },
       };
       return isChallengeDone(next, challenge)
-        ? { ...stopTimer(next, env.clock.now()), phase: "challenge-feedback" }
+        ? { ...stopTimer(next, env.clock.now(), challenge.id), phase: "challenge-feedback" }
         : next;
     }
 
@@ -90,7 +90,7 @@ export function gameReducer(state: RunState, action: GameAction, env: EngineEnv)
         const r = objectiveResults[o.id];
         if (r !== undefined) objectiveResults[o.id] = skipObjective(r);
       }
-      return { ...stopTimer(state, env.clock.now()), objectiveResults, phase: "challenge-feedback" };
+      return { ...stopTimer(state, env.clock.now(), challenge.id), objectiveResults, phase: "challenge-feedback" };
     }
 
     case "CLOSE_FEEDBACK": {

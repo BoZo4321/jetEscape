@@ -35,6 +35,7 @@ export function createRunState(
     answers: {},
     activeStartedAt: null,
     accumulatedTimeMs: 0,
+    challengeTimeMs: {},
     sessionStartedAt: params.sessionStartedAt,
     completionStatus: "in-progress",
     ending: null,
