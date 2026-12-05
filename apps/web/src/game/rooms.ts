@@ -20,7 +20,7 @@ import { createPlant, officeDoorSign, officeGround } from "../rooms/office";
 import { clearParticles, particles, type ParticleFx } from "../rooms/particles";
 import { FOREST_BUSHES, FOREST_TREES, createBush, createHollow, createTree, forestGround, type Hollow } from "../rooms/forest";
 import { POND_ROCKS, POND_TREES, createRock, pondDoorBox, pondDoorSign, pondGround, pondStep, resetPond } from "../rooms/pond";
-import { stubGround } from "../rooms/stub";
+import { CAGE_AT, CRYS, caveDoorBox, caveDoorSign, caveGround, createCage, createCrystal, resetCave } from "../rooms/cave";
 import { computerRings, createComputer, type Computer } from "../sprites/computer";
 import { $ } from "../ui/dom";
 import { onRoomButton, setActiveRoom, setProgress, setRoomName, setTimer, toast } from "../ui/hud";
@@ -66,7 +66,7 @@ export const ROOMS: readonly RoomDef[] = [
     doorBox: () => hollow?.box ?? null,
   },
   { name: "Pond", prod: "PyCharm", fx: "spark", minY: 0.24, ground: pondGround, sign: pondDoorSign, doorBox: pondDoorBox },
-  { name: "Cave", prod: "WebStorm", fx: "drip", minY: 0.33, ground: stubGround, sign: null, doorBox: null },
+  { name: "Cave", prod: "WebStorm", fx: "drip", minY: 0.33, ground: caveGround, sign: caveDoorSign, doorBox: caveDoorBox },
 ];
 
 export const DOORS: readonly { x: number; y: number }[] = [
@@ -90,12 +90,21 @@ const PCS: Computer[] = [];
 let placed: Placed[] = [];
 let pending: Target | null = null;
 let hollow: Hollow | null = null;
+let prevDoor = false;
+let prevFinalUnlocked = false;
 let ready = false;
 
-function sync(): void {
+function sync(announce = true): void {
   RS.doorOpen = run.isDoorOpen(RS.room);
   RS.roomDone = run.roomProgress(RS.room);
   for (const o of PCS) o.done = run.isComputerDone(RS.room, o.q);
+  const finalUnlocked = RS.room === 3 && run.isUnlocked(3, 2);
+  if (announce) {
+    if (RS.doorOpen && !prevDoor && RS.room > 0 && RS.room < 3) toast("The exit is open.");
+    if (finalUnlocked && !prevFinalUnlocked) toast("The final terminal is unlocked.");
+  }
+  prevDoor = RS.doorOpen;
+  prevFinalUnlocked = finalUnlocked;
 }
 
 function updHud(): void {
@@ -158,6 +167,10 @@ export function use(t: Target): void {
     toast("Already done.");
     return;
   }
+  if (!run.isUnlocked(RS.room, o.q)) {
+    toast("Locked. Finish or skip the other two terminals first.");
+    return;
+  }
   openChallenge(o);
 }
 
@@ -203,8 +216,17 @@ export function build(i: number): void {
     }
     POND_TREES.forEach(([X, Y], n) => at(X, Y, createTree(0.5 + 0.15 * hash(n), n, true)));
     POND_ROCKS.forEach(([X, Y, r], n) => at(X, Y, createRock(r, hash(n * 3.7))));
+  } else if (i === 3) {
+    for (const [q, X] of [0.2, 0.37, 0.54].entries()) {
+      const pc = createComputer(0, 0, q);
+      at(X, 0.6, pc);
+      PCS.push(pc);
+    }
+    at(CAGE_AT.x, CAGE_AT.y, createCage());
+    CRYS.forEach(([X, Y, s2, m], n) => at(X, Y + 0.01, createCrystal(m, n, s2)));
   }
-  sync();
+  resetCave(PCS);
+  sync(false);
   addObjects(placed.map((p) => p.o));
   setRoomName(def.prod ? `Room ${i} · ${def.prod}` : "JetBrains office");
   setActiveRoom(i);

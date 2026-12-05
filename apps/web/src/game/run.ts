@@ -5,6 +5,8 @@ import {
   createRunState,
   gameReducer,
   isComputerDone,
+  isComputerUnlocked,
+  isFinalRoom,
   isRoomDone,
   systemClock,
   type ChallengeDefinition,
@@ -35,6 +37,7 @@ export interface RunStore {
   computerFor(room: number, q: number): Computer | undefined;
   isComputerDone(room: number, q: number): boolean;
   isDoorOpen(room: number): boolean;
+  isUnlocked(room: number, q: number): boolean;
   roomProgress(room: number): number;
 }
 
@@ -99,7 +102,13 @@ export function createRunStore(env: RunEnv): RunStore {
     isDoorOpen(room) {
       if (room === 0) return state.phase !== "intro";
       const id = roomIdAt(content, room);
-      return id !== undefined && state.currentRoom === id && isRoomDone(state, content, id);
+      if (id === undefined || state.currentRoom !== id) return false;
+      if (isFinalRoom(content, id)) return state.ending === "hero" || state.ending === "survivor";
+      return isRoomDone(state, content, id);
+    },
+    isUnlocked(room, q) {
+      const c = computerAt(content, room, q);
+      return c !== undefined && isComputerUnlocked(state, content, c);
     },
     roomProgress(room) {
       return scored(room).filter((c) => isComputerDone(state, content, c)).length;

@@ -23,7 +23,7 @@ interface PxItem {
 interface FnItem {
   y: number;
   clip: number | null;
-  fn: () => void;
+  fn: (ctx: CanvasRenderingContext2D) => void;
 }
 
 type QueueItem = PxItem | FnItem;
@@ -190,7 +190,7 @@ export function queuePx(P: PixelImage, x: number, y: number, flip: boolean, ghos
   SPQ.push({ P, x, y, flip, ghost, clip });
 }
 
-export function queueFn(y: number, fn: () => void, clip: number | null = null): void {
+export function queueFn(y: number, fn: (ctx: CanvasRenderingContext2D) => void, clip: number | null = null): void {
   SPQ.push({ y, fn, clip });
 }
 
@@ -210,7 +210,7 @@ export function flushPx(ctx: CanvasRenderingContext2D, U: number): void {
       ctx.clip();
     }
     if ("fn" in q) {
-      q.fn();
+      q.fn(ctx);
       if (q.clip != null) ctx.restore();
       continue;
     }

@@ -101,3 +101,57 @@ describe("run store", () => {
     expect(store.isDoorOpen(0)).toBe(false);
   });
 });
+
+describe("cave rules", () => {
+  const finishRoom = (store: RunStore, room: number, correct: boolean) => {
+    for (const q of [0, 1, 2]) {
+      store.dispatch({ type: "OPEN_COMPUTER", computerId: store.computerFor(room, q)!.id });
+      for (;;) {
+        answerActive(store, correct);
+        store.dispatch({ type: "CLOSE_FEEDBACK" });
+        if (store.state.phase !== "challenge-active") break;
+      }
+    }
+  };
+
+  it("the final computer unlocks only after computers 1 and 2", () => {
+    const { store } = makeStore();
+    store.startAt(3);
+    expect(store.isUnlocked(3, 2)).toBe(false);
+    expect(store.dispatch({ type: "OPEN_COMPUTER", computerId: store.computerFor(3, 2)!.id })).toBe(false);
+    for (const q of [0, 1]) {
+      store.dispatch({ type: "OPEN_COMPUTER", computerId: store.computerFor(3, q)!.id });
+      store.dispatch({ type: "SKIP" });
+      store.dispatch({ type: "CLOSE_FEEDBACK" });
+    }
+    expect(store.isUnlocked(3, 2)).toBe(true);
+  });
+
+  it("the cave exit stays locked when all computers are done and opens after REBOOT with a good ending", () => {
+    const { store } = makeStore();
+    store.dispatch({ type: "START" });
+    for (const room of [1, 2]) {
+      finishRoom(store, room, true);
+      store.dispatch({ type: "EXIT_ROOM" });
+    }
+    finishRoom(store, 3, true);
+    expect(store.roomProgress(3)).toBe(3);
+    expect(store.isDoorOpen(3)).toBe(false);
+    expect(store.dispatch({ type: "REBOOT" })).toBe(true);
+    expect(store.state.ending).toBe("hero");
+    expect(store.isDoorOpen(3)).toBe(true);
+  });
+
+  it("a failed run keeps the cave exit locked", () => {
+    const { store } = makeStore();
+    store.dispatch({ type: "START" });
+    for (const room of [1, 2]) {
+      finishRoom(store, room, false);
+      store.dispatch({ type: "EXIT_ROOM" });
+    }
+    finishRoom(store, 3, false);
+    store.dispatch({ type: "REBOOT" });
+    expect(store.state.ending).toBe("system-failure");
+    expect(store.isDoorOpen(3)).toBe(false);
+  });
+});
