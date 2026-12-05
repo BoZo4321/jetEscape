@@ -28,6 +28,7 @@ import { close, isOpen, pop } from "../ui/popup";
 import { CH, type QuizData } from "./challenges";
 import { mgBinary } from "./minigames/binary";
 import { mgQuiz } from "./minigames/quiz";
+import { mgRegex } from "./minigames/regex";
 import { mgStack } from "./minigames/stack";
 import { run } from "./run";
 import { RS } from "./state";
@@ -108,6 +109,7 @@ function openChallenge(o: Computer): void {
   if (def.t === "quiz") mgQuiz(def);
   else if (def.t === "binary") mgBinary(def);
   else if (def.t === "stack") mgStack(def);
+  else if (def.t === "regex") mgRegex(def);
   else mgQuiz(CH[1]![0] as QuizData);
 }
 

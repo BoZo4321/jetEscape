@@ -16,3 +16,9 @@ export function skipActive(): boolean {
 export function closeFeedback(): boolean {
   return run.dispatch({ type: "CLOSE_FEEDBACK" });
 }
+
+export function submitObjective(suffix: string, correct: boolean): boolean {
+  const o = run.activeChallenge()?.objectives.find((x) => x.id === suffix || x.id.endsWith("." + suffix));
+  if (!o) return false;
+  return run.dispatch({ type: "SUBMIT", objectiveId: o.id, answer: { kind: "placeholder", correct } });
+}
