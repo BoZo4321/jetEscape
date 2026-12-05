@@ -1,0 +1,13 @@
+{
+  "name": "@jetescape/web",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Vite + Canvas 2D game client, booth display and admin UI",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -b",
+    "typecheck": "tsc -b"
+  }
+}

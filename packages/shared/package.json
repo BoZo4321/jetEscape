@@ -1,0 +1,13 @@
+{
+  "name": "@jetescape/shared",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Shared types, challenge content, evaluators, scoring, endings and engine reducer (no browser/Node-only imports)",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -b",
+    "typecheck": "tsc -b"
+  }
+}
