@@ -62,7 +62,7 @@ export function scramble(amount: number): void {
   V.trans = amount;
 }
 
-export function draw(after?: (ctx: CanvasRenderingContext2D, U: number) => void): void {
+export function draw(after?: (ctx: CanvasRenderingContext2D, U: number) => void, k = 1): void {
   const { N, cols, cw, chh, BC, BR, BG, BB, BK } = G;
   const trans = V.trans;
   ctx.clearRect(0, 0, V.W, V.H);
@@ -95,7 +95,7 @@ export function draw(after?: (ctx: CanvasRenderingContext2D, U: number) => void)
     ctx.fillText(c, x, y + 1);
   }
   if (after) after(ctx, V.U);
-  if (trans > 0) V.trans = Math.max(0, trans - 0.03);
+  if (trans > 0) V.trans = Math.max(0, trans - 0.03 * k);
   gctx.setTransform(1, 0, 0, 1, 0, 0);
   gctx.clearRect(0, 0, gl.width, gl.height);
   gctx.drawImage(cv, 0, 0);

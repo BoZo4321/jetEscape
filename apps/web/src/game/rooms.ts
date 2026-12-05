@@ -1,0 +1,186 @@
+import {
+  V,
+  addObjects,
+  clearObjects,
+  getCamX,
+  isPlayerMoving,
+  onAfterGround,
+  onBeforeDraw,
+  onStep,
+  onTap,
+  resetPlayer,
+  setPlayerTarget,
+  setRoomShader,
+  type RoomShader,
+  type WorldObject,
+} from "../engine";
+import { G } from "../engine/grid";
+import { createPlant, officeDoorSign, officeGround } from "../rooms/office";
+import { clearParticles, particles, type ParticleFx } from "../rooms/particles";
+import { stubGround } from "../rooms/stub";
+import { computerRings, createComputer, type Computer } from "../sprites/computer";
+import { $ } from "../ui/dom";
+import { onRoomButton, setActiveRoom, setProgress, setRoomName, setTimer, toast } from "../ui/hud";
+import { close, isOpen, pop } from "../ui/popup";
+import { RS } from "./state";
+
+type Box = readonly [number, number, number, number];
+
+interface RoomDef {
+  name: string;
+  prod: string;
+  fx: ParticleFx;
+  minY: number;
+  ground: RoomShader;
+  sign: (() => void) | null;
+  doorBox: ((camX: number) => Box) | null;
+}
+
+export const ROOMS: readonly RoomDef[] = [
+  {
+    name: "JetBrains office",
+    prod: "",
+    fx: "dust",
+    minY: 0.36,
+    ground: officeGround,
+    sign: officeDoorSign,
+    doorBox: (camX) => [0.9 * V.WW - camX, 0.07 * V.H, 0.97 * V.WW - camX, 0.3 * V.H],
+  },
+  { name: "Forest", prod: "IntelliJ IDEA", fx: "fly", minY: 0.22, ground: stubGround, sign: null, doorBox: null },
+  { name: "Pond", prod: "PyCharm", fx: "spark", minY: 0.24, ground: stubGround, sign: null, doorBox: null },
+  { name: "Cave", prod: "WebStorm", fx: "drip", minY: 0.33, ground: stubGround, sign: null, doorBox: null },
+];
+
+export const DOORS: readonly { x: number; y: number }[] = [
+  { x: 0.935, y: 0.37 },
+  { x: 0.9, y: 0.47 },
+  { x: 0.9, y: 0.7 },
+  { x: 0.935, y: 0.36 },
+];
+
+type Target = { k: "pc"; o: Computer } | { k: "door" };
+
+interface Placed {
+  X: number;
+  Y: number;
+  o: WorldObject;
+}
+
+const WELCOME = `<p>JetBrains builds the IDEs millions of developers use every day, like IntelliJ IDEA, PyCharm and WebStorm, and created the Kotlin language. Their IDEs inspect your code, refactor it safely and have Git built in.</p><p><b>Your mission:</b> Kodee, the Kotlin mascot, is trapped in a cage deep in the cave. Repair the systems on the way to free it.</p><p><b>How to play:</b> tap where you want to walk and tap a computer to open its challenge. Each room has 3 computers; the exit opens when every one is finished or skipped. Only time spent inside challenges counts. Your score stays hidden until the final reboot, and how well you do decides Kodee's fate.</p><button class="go" id="ok">Got it, open the door</button>`;
+
+const PCS: Computer[] = [];
+let placed: Placed[] = [];
+let pending: Target | null = null;
+let ready = false;
+
+function updHud(): void {
+  setProgress(RS.room ? `${RS.roomDone}/3` : "—");
+}
+
+function approach(t: Target): { x: number; y: number } {
+  if (t.k === "pc") return { x: t.o.x + 0.12 * V.U, y: t.o.y + 0.02 * V.U };
+  const d = DOORS[RS.room]!;
+  return { x: d.x * V.WW, y: d.y * V.H };
+}
+
+function boxes(): { t: Target; b: Box }[] {
+  const out: { t: Target; b: Box }[] = [];
+  for (const o of PCS) if (o.box) out.push({ t: { k: "pc", o }, b: o.box });
+  const db = ROOMS[RS.room]!.doorBox;
+  if (db) out.push({ t: { k: "door" }, b: db(getCamX()) });
+  return out;
+}
+
+function welcome(o: Computer): void {
+  pop("Welcome to the JetBrains office", WELCOME);
+  $("ok").onclick = () => {
+    close();
+    o.done = true;
+    RS.doorOpen = true;
+    toast("The door is open.");
+  };
+}
+
+export function use(t: Target): void {
+  if (t.k === "door") {
+    if (!RS.doorOpen) {
+      toast(RS.room === 3 ? "Locked. Reboot the system first." : "Locked. Finish or skip every computer in this room first.");
+      return;
+    }
+    if (RS.room < 3) build(RS.room + 1);
+    return;
+  }
+  const o = t.o;
+  if (o.q === -1) {
+    welcome(o);
+    return;
+  }
+  if (o.done) toast("Already done.");
+}
+
+export function build(i: number): void {
+  RS.room = i;
+  RS.doorOpen = false;
+  RS.roomDone = 0;
+  pending = null;
+  clearParticles();
+  clearObjects();
+  resetPlayer();
+  const def = ROOMS[i]!;
+  setRoomShader(def.ground, def.minY);
+  placed = [];
+  PCS.length = 0;
+  const at = (X: number, Y: number, o: WorldObject): void => {
+    o.x = X * V.WW;
+    o.y = Y * V.H;
+    placed.push({ X, Y, o });
+  };
+  if (i === 0) {
+    const pc = createComputer(0, 0, -1);
+    at(0.5, 0.56, pc);
+    PCS.push(pc);
+    at(0.06, 0.4, createPlant(0, 0, 1.1));
+    at(0.83, 0.42, createPlant(0, 0, 0.9));
+    at(0.24, 0.36, createPlant(0, 0, 0.7));
+  }
+  addObjects(placed.map((p) => p.o));
+  setRoomName(def.prod ? `Room ${i} · ${def.prod}` : "JetBrains office");
+  setActiveRoom(i);
+  updHud();
+}
+
+export function initRooms(): void {
+  if (ready) return;
+  ready = true;
+  computerRings(PCS);
+  onAfterGround(() => ROOMS[RS.room]!.sign?.());
+  onBeforeDraw((t, dt) => particles(t, dt, ROOMS[RS.room]!.fx));
+  onStep(() => {
+    for (const p of placed) {
+      p.o.x = p.X * V.WW;
+      p.o.y = p.Y * V.H;
+    }
+    if (pending && !isPlayerMoving()) {
+      const p = pending;
+      pending = null;
+      use(p);
+    }
+  });
+  onTap((wx, y) => {
+    if (isOpen()) return true;
+    const x = wx - getCamX();
+    for (const { t, b } of boxes()) {
+      const [x0, y0, x1, y1] = b;
+      if (x >= x0 - 4 && x <= x1 + 4 && y >= y0 - G.chh * 2 && y <= y1 + 4) {
+        pending = t;
+        const a = approach(t);
+        setPlayerTarget(a.x, a.y);
+        return true;
+      }
+    }
+    pending = null;
+    return false;
+  });
+  onRoomButton((i) => build(i));
+  setTimer(0);
+}

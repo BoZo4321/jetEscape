@@ -74,6 +74,7 @@ const groundCells: GroundCellHandler[] = [];
 const afterGround: FrameHandler[] = [];
 const beforeDraw: FrameHandler[] = [];
 let lastFrame = 0;
+const PROTO_FPS = 30;
 const defaultPlayerDraw: PlayerDraw = (sx, sy) => putPx(sx, sy, "@", 255, 255, 255);
 let playerDraw: PlayerDraw = defaultPlayerDraw;
 let started = false;
@@ -140,7 +141,16 @@ export function getPlayer(): Readonly<Mover> {
   return me;
 }
 
-function placePlayer(): void {
+export function setPlayerTarget(x: number, y: number): void {
+  me.tx = x;
+  me.ty = y;
+}
+
+export function isPlayerMoving(): boolean {
+  return Math.hypot(me.tx - me.x, me.ty - me.y) >= 2;
+}
+
+export function resetPlayer(): void {
   me = { x: 0.05 * V.WW, y: 0.72 * V.H, tx: 0.05 * V.WW, ty: 0.72 * V.H, ph: 0, dir: 1 };
   camX = 0;
   scramble(1);
@@ -180,8 +190,9 @@ function frame(now: number): void {
   const t = now / 1000;
   const fdt = lastFrame ? Math.min(0.1, (now - lastFrame) / 1000) : 1 / 30;
   lastFrame = now;
+  const k = fdt * PROTO_FPS;
   const { W, H, U, WW } = V;
-  camX += (cl(me.x - W * 0.42, 0, WW - W) - camX) * 0.1;
+  camX += (cl(me.x - W * 0.42, 0, WW - W) - camX) * (1 - Math.pow(0.9, k));
   const { N, cols, cw, chh, rnd, BC, BR, BG, BB, BK, WT, OB } = G;
   BC.fill(" ");
   BK.fill(null);
@@ -223,7 +234,7 @@ function frame(now: number): void {
     }
   }
   for (const cb of beforeDraw) cb(t, fdt);
-  draw(runAfterGrid);
+  draw(runAfterGrid, k);
 }
 
 function runAfterGrid(ctx: CanvasRenderingContext2D, U: number): void {
@@ -250,7 +261,7 @@ export function start(): void {
   const stage = byId<HTMLElement>("stage");
   initCanvas(stage, byId<HTMLCanvasElement>("c"), byId<HTMLCanvasElement>("g"));
   resize();
-  placePlayer();
+  resetPlayer();
   stage.addEventListener("pointerdown", (e) => {
     const r = canvasRect();
     const x = e.clientX - r.left;
