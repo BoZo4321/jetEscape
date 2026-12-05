@@ -13,8 +13,15 @@ export interface Computer {
   /**
    * Challenges played on this computer, in order.
    * Usually one; the final cave computer has two stages
-   * (Git Rescue, then the Kotlin question). The intro tutorial
+   * (Git Rescue, then the Kotlin question). The intro info
    * terminal has no scored stages.
    */
   stages: readonly ChallengeId[];
+  /** Computers that must be completed or skipped before this one unlocks. */
+  unlockAfter: readonly ComputerId[];
+}
+
+export interface RoomDefinition {
+  id: RoomId;
+  computers: readonly ComputerId[];
 }
