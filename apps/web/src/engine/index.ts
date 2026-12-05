@@ -43,8 +43,11 @@ export interface Camera {
 }
 
 export type TapHandler = (wx: number, wy: number) => boolean | void;
+export type PlayerDraw = (sx: number, sy: number, p: Readonly<Mover>, t: number) => void;
+export type StepHandler = (dt: number, t: number) => void;
+export type AfterGridHandler = (ctx: CanvasRenderingContext2D, U: number) => void;
 
-interface Mover {
+export interface Mover {
   x: number;
   y: number;
   tx: number;
@@ -63,6 +66,10 @@ let objs: WorldObject[] = [];
 let camX = 0;
 let me: Mover = { x: 0, y: 0, tx: 0, ty: 0, ph: 0, dir: 1 };
 const taps: TapHandler[] = [];
+const steps: StepHandler[] = [];
+const afterGrid: AfterGridHandler[] = [];
+const defaultPlayerDraw: PlayerDraw = (sx, sy) => putPx(sx, sy, "@", 255, 255, 255);
+let playerDraw: PlayerDraw = defaultPlayerDraw;
 let started = false;
 let last = 0;
 
@@ -83,12 +90,32 @@ export function getCamera(): Camera {
   return { x: camX, W: V.W, H: V.H, U: V.U, WW: V.WW, cw: G.cw, chh: G.chh };
 }
 
-export function onTap(cb: TapHandler): () => void {
-  taps.push(cb);
+function subscribe<T>(list: T[], cb: T): () => void {
+  list.push(cb);
   return () => {
-    const n = taps.indexOf(cb);
-    if (n >= 0) taps.splice(n, 1);
+    const n = list.indexOf(cb);
+    if (n >= 0) list.splice(n, 1);
   };
+}
+
+export function onTap(cb: TapHandler): () => void {
+  return subscribe(taps, cb);
+}
+
+export function onStep(cb: StepHandler): () => void {
+  return subscribe(steps, cb);
+}
+
+export function onAfterGrid(cb: AfterGridHandler): () => void {
+  return subscribe(afterGrid, cb);
+}
+
+export function setPlayerDraw(fn: PlayerDraw | null): void {
+  playerDraw = fn ?? defaultPlayerDraw;
+}
+
+export function getPlayer(): Readonly<Mover> {
+  return me;
 }
 
 function placePlayer(): void {
@@ -108,7 +135,7 @@ function onResize(): void {
   me.ty = me.y;
 }
 
-function mv(o: Mover, sp: number, dt: number): boolean {
+export function mv(o: Mover, sp: number, dt: number): boolean {
   const dx = o.tx - o.x;
   const dy = o.ty - o.y;
   const d = Math.hypot(dx, dy);
@@ -121,9 +148,10 @@ function mv(o: Mover, sp: number, dt: number): boolean {
   return true;
 }
 
-function step(dt: number): void {
+function step(dt: number, t: number): void {
   const moving = mv(me, 0.38 * V.U, dt);
   if (!moving) me.ph *= 0.8;
+  for (const cb of steps) cb(dt, t);
 }
 
 function frame(now: number): void {
@@ -161,16 +189,20 @@ function frame(now: number): void {
       const sy = it.y;
       if (sx < -0.4 * U || sx > W + 0.4 * U) continue;
       if (it.o) it.o.draw(sx, sy, t);
-      else putPx(sx, sy, "@", 255, 255, 255);
+      else playerDraw(sx, sy, me, t);
     }
   }
-  draw();
+  draw(runAfterGrid);
+}
+
+function runAfterGrid(ctx: CanvasRenderingContext2D, U: number): void {
+  for (const cb of afterGrid) cb(ctx, U);
 }
 
 function loop(now: number): void {
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
-  step(dt);
+  step(dt, now / 1000);
   frame(now);
   requestAnimationFrame(loop);
 }
