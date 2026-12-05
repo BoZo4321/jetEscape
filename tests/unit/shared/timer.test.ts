@@ -23,7 +23,7 @@ const fakeClock = (start = 1_000_000) => {
 
 const setup = () => {
   const clock = fakeClock();
-  const step = (s: RunState, a: GameAction): RunState => gameReducer(s, a, { clock });
+  const step = (s: RunState, a: GameAction): RunState => gameReducer(s, a, { clock, random: () => 0.5 });
   const fresh = createRunState({ runId: "r", eventId: "e", sessionStartedAt: clock.now() });
   return { clock, step, fresh };
 };

@@ -14,4 +14,8 @@ export type GameAction =
   /** Move to the next room once every computer here is done. */
   | { type: "EXIT_ROOM" }
   /** End of the cave: reveal the ending. */
-  | { type: "REBOOT" };
+  | { type: "REBOOT" }
+  /** Player entered a nickname on the ending screen (before the deadline). */
+  | { type: "SET_NICKNAME"; nickname: string }
+  /** Player skipped the nickname, or the deadline passed: automatic "Player NNNNN". */
+  | { type: "SKIP_NICKNAME" };

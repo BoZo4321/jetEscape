@@ -38,5 +38,7 @@ export function createRunState(
     sessionStartedAt: params.sessionStartedAt,
     completionStatus: "in-progress",
     ending: null,
+    endedAt: null,
+    nickname: null,
   };
 }

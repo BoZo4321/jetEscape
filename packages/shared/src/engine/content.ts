@@ -19,4 +19,5 @@ export const DEFAULT_CONTENT: GameContent = {
 
 export const DEFAULT_GAME_CONFIG: GameConfig = {
   endings: DEFAULT_ENDING_CONFIG,
+  nicknameTimeoutMs: 60_000,
 };

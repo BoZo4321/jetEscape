@@ -9,7 +9,7 @@ import type { ObjectiveAnswer, GameAction, GameConfig, RunState } from "../../..
 const RIGHT: ObjectiveAnswer = { kind: "placeholder", correct: true };
 const WRONG: ObjectiveAnswer = { kind: "placeholder", correct: false };
 
-const ENV = { clock: { now: () => 0 } };
+const ENV = { clock: { now: () => 0 }, random: () => 0.5 };
 const gameReducer = (s: RunState, a: GameAction): RunState => rawReducer(s, a, ENV);
 
 const fresh = (config?: GameConfig): RunState =>
@@ -122,7 +122,7 @@ describe("flow", () => {
   });
 
   it("uses ending thresholds from the run's frozen config", () => {
-    const config = { endings: { survivorThresholdPercent: 50, heroThresholdPercent: 80 } };
+    const config = { endings: { survivorThresholdPercent: 50, heroThresholdPercent: 80 }, nicknameTimeoutMs: 60_000 };
     // 57 points: System Failure by default, Survivor with a 50% threshold
     const s = play(skip(skip(skip(inCave(config), "cave-1"), "cave-2"), "cave-3", 2), { type: "REBOOT" });
     expect(s.ending).toBe("survivor");

@@ -4,6 +4,7 @@ import { maxScoreUnits, skipObjective, submitObjective, totalScoreUnits } from "
 import type { RunState } from "../types";
 import type { GameAction } from "./actions";
 import { stopTimer, type Clock } from "./clock";
+import { autoNickname, isNicknameExpired, normalizeNickname } from "../results";
 import { DEFAULT_CONTENT, type GameContent } from "./content";
 import {
   activeChallenge,
@@ -19,6 +20,8 @@ import {
 
 export interface EngineEnv {
   clock: Clock;
+  /** Uniform random in [0, 1); injected so the reducer stays pure. */
+  random: () => number;
   content?: GameContent;
 }
 
@@ -29,7 +32,7 @@ export interface EngineEnv {
  * Ranked timer: runs only while a challenge is active (challenge-active).
  * Starts on OPEN_COMPUTER and on CLOSE_FEEDBACK into the next stage of the
  * final computer; stops when a challenge goes to feedback (SUBMIT / SKIP).
- * Intro, walking, feedback and the ending are never timed.
+ * Intro, walking, feedback, the ending and nickname entry are never timed.
  */
 export function gameReducer(state: RunState, action: GameAction, env: EngineEnv): RunState {
   const content = env.content ?? DEFAULT_CONTENT;
@@ -117,7 +120,19 @@ export function gameReducer(state: RunState, action: GameAction, env: EngineEnv)
         maxScoreUnits(content.challenges),
         state.frozenConfig.endings,
       );
-      return { ...state, phase: "ending", completionStatus: "finished", ending };
+      return { ...state, phase: "ending", completionStatus: "finished", ending, endedAt: env.clock.now() };
+    }
+
+    case "SET_NICKNAME": {
+      if (state.phase !== "ending" || isNicknameExpired(state, env.clock)) return state;
+      const nickname = normalizeNickname(action.nickname);
+      if (nickname === null) return state;
+      return { ...state, phase: "results", nickname };
+    }
+
+    case "SKIP_NICKNAME": {
+      if (state.phase !== "ending") return state;
+      return { ...state, phase: "results", nickname: autoNickname(env.random) };
     }
   }
 }

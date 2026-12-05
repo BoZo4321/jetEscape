@@ -12,18 +12,21 @@ export type CompletionStatus = "in-progress" | "finished";
 /**
  * Engine state machine (brief §9):
  * intro -> room-exploration -> challenge-active -> challenge-feedback
- *       -> room-exploration -> ... -> ending
+ *       -> room-exploration -> ... -> ending (+ nickname entry) -> results
  */
 export type GamePhase =
   | "intro"
   | "room-exploration"
   | "challenge-active"
   | "challenge-feedback"
-  | "ending";
+  | "ending"
+  | "results";
 
 /** Configuration frozen into a run when it starts. */
 export interface GameConfig {
   endings: EndingConfig;
+  /** Time after REBOOT to enter a nickname before an automatic one is used. */
+  nicknameTimeoutMs: number;
 }
 
 export interface GridPosition {
@@ -56,4 +59,8 @@ export interface RunState {
   sessionStartedAt: number;
   completionStatus: CompletionStatus;
   ending: Ending | null;
+  /** Epoch ms of REBOOT; starts the nickname deadline. */
+  endedAt: number | null;
+  /** Set when leaving the ending (entered, skipped or timed out). */
+  nickname: string | null;
 }
