@@ -27,6 +27,7 @@ import { onRoomButton, setActiveRoom, setProgress, setRoomName, setTimer, toast 
 import { close, isOpen, pop } from "../ui/popup";
 import { CH, type QuizData } from "./challenges";
 import { mgBinary } from "./minigames/binary";
+import { mgBug } from "./minigames/bug";
 import { mgMerge } from "./minigames/merge";
 import { mgQuiz } from "./minigames/quiz";
 import { mgRegex } from "./minigames/regex";
@@ -121,6 +122,7 @@ function openChallenge(o: Computer): void {
   else if (def.t === "stack") mgStack(def);
   else if (def.t === "regex") mgRegex(def);
   else if (def.t === "merge") mgMerge(def);
+  else if (def.t === "bug") mgBug(def);
   else mgQuiz(CH[1]![0] as QuizData);
 }
 
