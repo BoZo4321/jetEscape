@@ -17,11 +17,14 @@ import {
 import { G } from "../engine/grid";
 import { createPlant, officeDoorSign, officeGround } from "../rooms/office";
 import { clearParticles, particles, type ParticleFx } from "../rooms/particles";
-import { stubGround } from "../rooms/stub";
+import { TEMP_DOOR, stubDoorSign, stubGround, stubGroundWithDoor } from "../rooms/stub";
 import { computerRings, createComputer, type Computer } from "../sprites/computer";
 import { $ } from "../ui/dom";
 import { onRoomButton, setActiveRoom, setProgress, setRoomName, setTimer, toast } from "../ui/hud";
 import { close, isOpen, pop } from "../ui/popup";
+import { CH, type QuizData } from "./challenges";
+import { mgQuiz } from "./minigames/quiz";
+import { run } from "./run";
 import { RS } from "./state";
 
 type Box = readonly [number, number, number, number];
@@ -46,7 +49,15 @@ export const ROOMS: readonly RoomDef[] = [
     sign: officeDoorSign,
     doorBox: (camX) => [0.9 * V.WW - camX, 0.07 * V.H, 0.97 * V.WW - camX, 0.3 * V.H],
   },
-  { name: "Forest", prod: "IntelliJ IDEA", fx: "fly", minY: 0.22, ground: stubGround, sign: null, doorBox: null },
+  {
+    name: "Forest",
+    prod: "IntelliJ IDEA",
+    fx: "fly",
+    minY: 0.22,
+    ground: stubGroundWithDoor,
+    sign: stubDoorSign,
+    doorBox: (camX) => [TEMP_DOOR.x0 * V.WW - camX, TEMP_DOOR.y0 * V.H, TEMP_DOOR.x1 * V.WW - camX, TEMP_DOOR.y1 * V.H],
+  },
   { name: "Pond", prod: "PyCharm", fx: "spark", minY: 0.24, ground: stubGround, sign: null, doorBox: null },
   { name: "Cave", prod: "WebStorm", fx: "drip", minY: 0.33, ground: stubGround, sign: null, doorBox: null },
 ];
@@ -73,8 +84,21 @@ let placed: Placed[] = [];
 let pending: Target | null = null;
 let ready = false;
 
+function sync(): void {
+  RS.doorOpen = run.isDoorOpen(RS.room);
+  RS.roomDone = run.roomProgress(RS.room);
+  for (const o of PCS) o.done = run.isComputerDone(RS.room, o.q);
+}
+
 function updHud(): void {
   setProgress(RS.room ? `${RS.roomDone}/3` : "—");
+  setTimer(run.activeMs());
+}
+
+function openChallenge(o: Computer): void {
+  const c = run.computerFor(RS.room, o.q);
+  if (!c || !run.dispatch({ type: "OPEN_COMPUTER", computerId: c.id })) return;
+  mgQuiz(CH[1]![0] as QuizData);
 }
 
 function approach(t: Target): { x: number; y: number } {
@@ -95,8 +119,8 @@ function welcome(o: Computer): void {
   pop("Welcome to the JetBrains office", WELCOME);
   $("ok").onclick = () => {
     close();
-    o.done = true;
-    RS.doorOpen = true;
+    run.dispatch({ type: "START" });
+    sync();
     toast("The door is open.");
   };
 }
@@ -107,6 +131,7 @@ export function use(t: Target): void {
       toast(RS.room === 3 ? "Locked. Reboot the system first." : "Locked. Finish or skip every computer in this room first.");
       return;
     }
+    if (RS.room > 0) run.dispatch({ type: "EXIT_ROOM" });
     if (RS.room < 3) build(RS.room + 1);
     return;
   }
@@ -115,13 +140,15 @@ export function use(t: Target): void {
     welcome(o);
     return;
   }
-  if (o.done) toast("Already done.");
+  if (o.done) {
+    toast("Already done.");
+    return;
+  }
+  openChallenge(o);
 }
 
 export function build(i: number): void {
   RS.room = i;
-  RS.doorOpen = false;
-  RS.roomDone = 0;
   pending = null;
   clearParticles();
   clearObjects();
@@ -142,7 +169,14 @@ export function build(i: number): void {
     at(0.06, 0.4, createPlant(0, 0, 1.1));
     at(0.83, 0.42, createPlant(0, 0, 0.9));
     at(0.24, 0.36, createPlant(0, 0, 0.7));
+  } else if (i === 1) {
+    for (const [q, X] of [0.3, 0.5, 0.7].entries()) {
+      const pc = createComputer(0, 0, q);
+      at(X, 0.5, pc);
+      PCS.push(pc);
+    }
   }
+  sync();
   addObjects(placed.map((p) => p.o));
   setRoomName(def.prod ? `Room ${i} · ${def.prod}` : "JetBrains office");
   setActiveRoom(i);
@@ -160,6 +194,8 @@ export function initRooms(): void {
       p.o.x = p.X * V.WW;
       p.o.y = p.Y * V.H;
     }
+    sync();
+    updHud();
     if (pending && !isPlayerMoving()) {
       const p = pending;
       pending = null;
@@ -181,6 +217,9 @@ export function initRooms(): void {
     pending = null;
     return false;
   });
-  onRoomButton((i) => build(i));
-  setTimer(0);
+  onRoomButton((i) => {
+    close();
+    run.startAt(i);
+    build(i);
+  });
 }

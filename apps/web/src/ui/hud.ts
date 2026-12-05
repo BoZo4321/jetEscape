@@ -1,20 +1,27 @@
 import { $ } from "./dom";
 
 let toastT: ReturnType<typeof setTimeout> | undefined;
+const shown = new Map<string, string>();
+
+function text(id: string, s: string): void {
+  if (shown.get(id) === s) return;
+  shown.set(id, s);
+  $(id).textContent = s;
+}
 
 export const fmtT = (ms: number): string =>
   `${String((ms / 60000) | 0).padStart(2, "0")}:${String(((ms / 1000) | 0) % 60).padStart(2, "0")}`;
 
-export function setRoomName(text: string): void {
-  $("roomName").textContent = text;
+export function setRoomName(s: string): void {
+  text("roomName", s);
 }
 
 export function setTimer(ms: number): void {
-  $("timer").textContent = fmtT(ms);
+  text("timer", fmtT(ms));
 }
 
-export function setProgress(text: string): void {
-  $("prog").textContent = text;
+export function setProgress(s: string): void {
+  text("prog", s);
 }
 
 export function toast(s: string): void {
