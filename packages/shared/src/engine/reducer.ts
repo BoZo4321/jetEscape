@@ -2,6 +2,7 @@ import { determineEnding } from "../endings";
 import { isValidCorrectness, maxScoreUnits, skipObjective, submitObjective, totalScoreUnits } from "../scoring";
 import type { RunState } from "../types";
 import type { GameAction } from "./actions";
+import { stopTimer, type Clock } from "./clock";
 import { DEFAULT_CONTENT, type GameContent } from "./content";
 import {
   activeChallenge,
@@ -15,15 +16,22 @@ import {
   nextRoom,
 } from "./queries";
 
+export interface EngineEnv {
+  clock: Clock;
+  content?: GameContent;
+}
+
 /**
  * Pure game reducer. Returns the same state object for any action that is
  * not valid in the current state, so callers can detect a no-op with ===.
+ *
+ * Ranked timer: runs only while a challenge is active (challenge-active).
+ * Starts on OPEN_COMPUTER and on CLOSE_FEEDBACK into the next stage of the
+ * final computer; stops when a challenge goes to feedback (SUBMIT / SKIP).
+ * Intro, walking, feedback and the ending are never timed.
  */
-export function gameReducer(
-  state: RunState,
-  action: GameAction,
-  content: GameContent = DEFAULT_CONTENT,
-): RunState {
+export function gameReducer(state: RunState, action: GameAction, env: EngineEnv): RunState {
+  const content = env.content ?? DEFAULT_CONTENT;
   switch (action.type) {
     case "START": {
       if (state.phase !== "intro") return state;
@@ -39,7 +47,13 @@ export function gameReducer(
       if (!isComputerUnlocked(state, content, computer)) return state;
       const stage = firstOpenStage(state, content, computer);
       if (stage === undefined) return state; // no stages, or already done
-      return { ...state, phase: "challenge-active", activeComputerId: computer.id, activeStage: stage };
+      return {
+        ...state,
+        phase: "challenge-active",
+        activeComputerId: computer.id,
+        activeStage: stage,
+        activeStartedAt: env.clock.now(),
+      };
     }
 
     case "SUBMIT": {
@@ -56,7 +70,9 @@ export function gameReducer(
           [objective.id]: submitObjective(current, objective.weight, action.correctness),
         },
       };
-      return isChallengeDone(next, challenge) ? { ...next, phase: "challenge-feedback" } : next;
+      return isChallengeDone(next, challenge)
+        ? { ...stopTimer(next, env.clock.now()), phase: "challenge-feedback" }
+        : next;
     }
 
     case "SKIP": {
@@ -68,7 +84,7 @@ export function gameReducer(
         const r = objectiveResults[o.id];
         if (r !== undefined) objectiveResults[o.id] = skipObjective(r);
       }
-      return { ...state, objectiveResults, phase: "challenge-feedback" };
+      return { ...stopTimer(state, env.clock.now()), objectiveResults, phase: "challenge-feedback" };
     }
 
     case "CLOSE_FEEDBACK": {
@@ -76,7 +92,7 @@ export function gameReducer(
       const computer = findComputer(content, state.activeComputerId);
       const stage = computer === undefined ? undefined : firstOpenStage(state, content, computer);
       if (stage !== undefined) {
-        return { ...state, phase: "challenge-active", activeStage: stage };
+        return { ...state, phase: "challenge-active", activeStage: stage, activeStartedAt: env.clock.now() };
       }
       return { ...state, phase: "room-exploration", activeComputerId: null, activeStage: null };
     }

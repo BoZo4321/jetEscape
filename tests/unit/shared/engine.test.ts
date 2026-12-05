@@ -4,9 +4,12 @@ import {
   CORRECT,
   INCORRECT,
   createRunState,
-  gameReducer,
+  gameReducer as rawReducer,
 } from "../../../packages/shared/src";
 import type { GameAction, GameConfig, RunState } from "../../../packages/shared/src";
+
+const ENV = { clock: { now: () => 0 } };
+const gameReducer = (s: RunState, a: GameAction): RunState => rawReducer(s, a, ENV);
 
 const fresh = (config?: GameConfig): RunState =>
   createRunState({ runId: "r1", eventId: "e1", sessionStartedAt: 0 }, undefined, config);
