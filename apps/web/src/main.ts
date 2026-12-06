@@ -1,3 +1,4 @@
+import { registerSW } from "virtual:pwa-register";
 import { refreshConfig } from "./api/config";
 import { startOutbox } from "./api/sync";
 import { onAfterGrid, start } from "./engine";
@@ -7,6 +8,9 @@ import { build, initRooms } from "./game/rooms";
 import { run } from "./game/run";
 import { loadSprites } from "./sprites/loader";
 import { flushPx } from "./sprites/pixels";
+
+// Keeps the game on the phone for offline play (production build only; a no-op in dev).
+void registerSW({ immediate: true });
 
 loadSprites();
 onAfterGrid(flushPx);

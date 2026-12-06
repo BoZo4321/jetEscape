@@ -1,4 +1,5 @@
 /// <reference types="vite/client" />
+/// <reference types="vite-plugin-pwa/client" />
 
 interface ImportMetaEnv {
   /** Backend origin, e.g. "https://booth.example". Empty: same origin (dev proxy). */

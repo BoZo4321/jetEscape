@@ -34,9 +34,16 @@ export function createApp(db: Db, options: AppOptions = {}): Express {
   const dist = options.webDist;
   if (dist) {
     app.get("/admin", (_req, res) => res.sendFile(join(dist, "admin.html")));
-    // Hashed file names under /assets never change: cache them for long.
-    app.use("/assets", express.static(join(dist, "assets"), { immutable: true, maxAge: "1y" }));
-    app.use(express.static(dist, { index: "index.html" }));
+    app.use(
+      express.static(dist, {
+        index: "index.html",
+        // Vite-hashed bundles (main-AbC123xy.js) never change: cache them for long. Everything else
+        // (index.html, sw.js, images) is revalidated, so a new build reaches phones.
+        setHeaders: (res, path) => {
+          if (/-[\w-]{8}\.(js|css)$/.test(path)) res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+        },
+      }),
+    );
   }
 
   const onError: ErrorRequestHandler = (err: { status?: number; type?: string }, _req, res, _next) => {
