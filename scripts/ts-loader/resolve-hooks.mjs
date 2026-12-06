@@ -1,4 +1,4 @@
-// Lets `node --experimental-strip-types` load the TypeScript sources of shared:
+// Lets `node --experimental-strip-types` run our TypeScript (server, mock) and the sources of shared:
 // maps @jetescape/shared to its src and adds ".ts" / "/index.ts" to extensionless relative imports.
 import { existsSync, statSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";

@@ -1,8 +1,14 @@
+import { join } from "node:path";
 import express, { type ErrorRequestHandler, type Express } from "express";
 import type { Db } from "./database/db";
 import { apiRouter } from "./routes/api";
 
-export function createApp(db: Db): Express {
+export interface AppOptions {
+  /** Vite build of apps/web (index.html, admin.html, assets/). Omitted: API only (dev uses the Vite dev server). */
+  webDist?: string | undefined;
+}
+
+export function createApp(db: Db, options: AppOptions = {}): Express {
   const app = express();
   app.disable("x-powered-by");
 
@@ -22,6 +28,16 @@ export function createApp(db: Db): Express {
   app.get("/health", (_req, res) => {
     res.json({ ok: true });
   });
+
+  // One origin: the game at /, the admin page at /admin, the API at /api/* (handled above, so
+  // unknown API routes stay JSON 404s and never fall through to HTML).
+  const dist = options.webDist;
+  if (dist) {
+    app.get("/admin", (_req, res) => res.sendFile(join(dist, "admin.html")));
+    // Hashed file names under /assets never change: cache them for long.
+    app.use("/assets", express.static(join(dist, "assets"), { immutable: true, maxAge: "1y" }));
+    app.use(express.static(dist, { index: "index.html" }));
+  }
 
   const onError: ErrorRequestHandler = (err: { status?: number; type?: string }, _req, res, _next) => {
     if (err.type === "entity.too.large") return void res.status(413).json({ error: "payload too large" });
