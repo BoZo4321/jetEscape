@@ -1,3 +1,4 @@
+import { refreshConfig } from "./api/config";
 import { startOutbox } from "./api/sync";
 import { initBooth } from "./booth/booth";
 import { onAfterGrid, start } from "./engine";
@@ -14,6 +15,8 @@ onAfterGrid(flushPx);
 start();
 initRooms();
 build(0);
+void refreshConfig();
+window.addEventListener("online", () => void refreshConfig());
 startOutbox();
 initBooth();
 

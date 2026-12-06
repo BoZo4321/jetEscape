@@ -63,6 +63,15 @@ export function boothSnapshot(db: Db) {
   return { leaderboard: topRuns(db, eventId, 10).map(toEntry), ...runCounts(db, eventId) };
 }
 
+/** Admin screen: every run of the active event in leaderboard order, plus the booth counters. */
+export function allResults(db: Db) {
+  const eventId = getActiveEvent(db).id;
+  return {
+    runs: topRuns(db, eventId, 1000).map((r) => ({ runId: r.runId, ...toEntry(r) })),
+    ...runCounts(db, eventId),
+  };
+}
+
 export function publicConfig(db: Db) {
   const e = getActiveEvent(db);
   return {
@@ -71,6 +80,5 @@ export function publicConfig(db: Db) {
     difficulty: e.difficulty,
     prizeText: e.prizeText,
     challengeVersion: e.challengeVersion,
-    gameEnabled: e.gameEnabled,
   };
 }

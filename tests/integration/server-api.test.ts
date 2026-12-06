@@ -57,6 +57,8 @@ describe("server API", () => {
     expect(lb[0]).toMatchObject({ nickname: "Ana", ending: "hero" });
     const booth = await (await fetch(`${base}/api/booth`)).json();
     expect(booth).toMatchObject({ completedRuns: 1, rescues: 1 });
+    const results = await (await fetch(`${base}/api/results`)).json();
+    expect(results).toMatchObject({ completedRuns: 1, rescues: 1, runs: [{ runId: "run-1", nickname: "Ana", ending: "hero" }] });
   });
 
   it("answers unknown API routes with JSON 404", async () => {

@@ -29,3 +29,9 @@ export interface BoothSnapshot {
   completedRuns: number;
   rescues: number;
 }
+
+/** GET /api/config: the active event. Runs carry eventId; the server rejects runs of other events. */
+export interface EventConfig {
+  eventId: string;
+  eventName: string;
+}

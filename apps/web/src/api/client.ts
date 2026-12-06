@@ -1,4 +1,4 @@
-import type { BoothSnapshot, LeaderboardEntry, RunResultPayload, ScoreResponse } from "./types";
+import type { BoothSnapshot, EventConfig, LeaderboardEntry, RunResultPayload, ScoreResponse } from "./types";
 
 /** status 0 = network failure (offline, DNS, CORS, timeout). */
 export class ApiError extends Error {
@@ -20,6 +20,7 @@ export interface ApiClient {
   postScore(payload: RunResultPayload): Promise<ScoreResponse>;
   getLeaderboard(limit?: number): Promise<LeaderboardEntry[]>;
   getBooth(): Promise<BoothSnapshot>;
+  getConfig(): Promise<EventConfig>;
 }
 
 type FetchFn = (input: string, init?: RequestInit) => Promise<Response>;
@@ -85,6 +86,11 @@ export function createApiClient(base: string, fetchFn: FetchFn = (i, o) => fetch
       const r = await call("/api/booth");
       if (!isObj(r) || !isNum(r["completedRuns"]) || !isNum(r["rescues"])) throw new ApiError(502, "Bad booth response");
       return { leaderboard: entries(r["leaderboard"]), completedRuns: r["completedRuns"], rescues: r["rescues"] };
+    },
+    async getConfig() {
+      const r = await call("/api/config");
+      if (!isObj(r) || typeof r["eventId"] !== "string") throw new ApiError(502, "Bad config response");
+      return { eventId: r["eventId"], eventName: String(r["eventName"] ?? "") };
     },
   };
 }

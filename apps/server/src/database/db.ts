@@ -52,7 +52,7 @@ function ensureActiveEvent(db: Db): void {
       CHALLENGE_VERSION,
       now,
     );
-    db.prepare("INSERT INTO app_settings (id, active_event_id, game_enabled, updated_at) VALUES (1, ?, 1, ?)").run(
+    db.prepare("INSERT INTO app_settings (id, active_event_id, updated_at) VALUES (1, ?, ?)").run(
       eventId,
       now,
     );

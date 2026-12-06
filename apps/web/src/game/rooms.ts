@@ -14,6 +14,7 @@ import {
   type RoomShader,
   type WorldObject,
 } from "../engine";
+import { currentEventId } from "../api/config";
 import { G } from "../engine/grid";
 import { hash } from "../engine/math";
 import { createPlant, officeDoorSign, officeGround } from "../rooms/office";
@@ -149,6 +150,8 @@ function welcome(o: Computer): void {
   pop("Welcome to the JetBrains office", WELCOME);
   $("ok").onclick = () => {
     close();
+    // The active event may have arrived (or changed) after this run was created.
+    if (run.state.eventId !== currentEventId()) run.reset();
     run.dispatch({ type: "START" });
     sync();
     toast("The door is open.");

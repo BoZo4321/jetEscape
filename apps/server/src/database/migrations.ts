@@ -17,7 +17,6 @@ export const MIGRATIONS: readonly string[] = [
   CREATE TABLE app_settings (
     id              INTEGER PRIMARY KEY CHECK (id = 1),
     active_event_id TEXT NOT NULL REFERENCES events(id),
-    game_enabled    INTEGER NOT NULL DEFAULT 1,
     updated_at      TEXT NOT NULL
   );
 

@@ -1,5 +1,6 @@
 import { NICKNAME_MAX_LENGTH, buildResultPayload, formatScore, isNicknameExpired, nicknameDeadline, systemClock } from "@jetescape/shared";
 import { api } from "../api/client";
+import { LOCAL_EVENT } from "../api/config";
 import { flushOutbox, outbox } from "../api/sync";
 import type { LeaderboardEntry } from "../api/types";
 import { $, HT } from "../ui/dom";
@@ -106,6 +107,7 @@ export function showResults(playAgain: () => void): void {
       playAgainButton();
     };
     if (run.scoreOverridden()) return offline("test run · not sent");
+    if (run.state.eventId === LOCAL_EVENT) return offline("offline · saved on this phone only");
     save.disabled = true;
     save.textContent = "Saving…";
     void submitRun().then(async (rank) => {

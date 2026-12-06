@@ -12,7 +12,8 @@
     "clean": "tsc -b --clean",
     "test": "vitest run",
     "mock": "node --experimental-strip-types --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./tests/mock/register.mjs tests/mock-server.ts",
-    "server": "node --experimental-strip-types --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./tests/mock/register.mjs apps/server/src/index.ts"
+    "server": "node --experimental-strip-types --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./tests/mock/register.mjs apps/server/src/index.ts",
+    "reset-event": "node --experimental-strip-types --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./tests/mock/register.mjs apps/server/src/reset-event.ts"
   },
   "devDependencies": {
     "typescript": "^7.0.2",

@@ -102,3 +102,4 @@ export function runCounts(db: Db, eventId: string): { completedRuns: number; res
     .get(eventId) as { completed: number; rescues: number };
   return { completedRuns: row.completed, rescues: row.rescues };
 }
+
