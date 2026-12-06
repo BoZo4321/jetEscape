@@ -29,7 +29,7 @@ const finishedRun = (): RunState => {
   });
   for (const a of [
     { type: "OPEN_COMPUTER", computerId: "cave-3" },
-    { type: "SUBMIT", objectiveId: "cave-git-rescue.branch", answer: { kind: "placeholder", correct: true } },
+    { type: "SUBMIT", objectiveId: "cave-git-rescue.branch", answer: { kind: "commands", commands: [1] } },
     { type: "SKIP" },
     { type: "CLOSE_FEEDBACK" },
     { type: "SKIP" },

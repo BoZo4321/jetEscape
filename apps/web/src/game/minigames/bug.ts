@@ -1,19 +1,11 @@
+import { BUG_CODE, BUG_CORRECT_FIX, BUG_FIXES, BUG_LINE } from "@jetescape/shared";
 import { HT, $ } from "../../ui/dom";
 import { toast } from "../../ui/hud";
 import { fin, mgShell, onGo, onSkip, onTest, setGo, type ShellSpec } from "../../ui/minigame";
 import { close } from "../../ui/popup";
 import { closeFeedback, skipActive, submitObjective } from "../flow";
 
-export const BUG_CODE = [
-  "def can_escape(keys, power):",
-  "    if keys >= 3:",
-  "        if power <= 50:",
-  "            return True",
-  "    return False",
-] as const;
-export const BUG_LINE = 2;
-export const BUG_FIXES = ["        if power >= 50:", "        if power > 50:", "        if power == 50:"] as const;
-export const BUG_CORRECT_FIX = 0;
+export { BUG_CODE, BUG_CORRECT_FIX, BUG_FIXES, BUG_LINE };
 
 export function mgBug(c: ShellSpec): void {
   let line: number | null = null;
@@ -60,7 +52,7 @@ export function mgBug(c: ShellSpec): void {
     if (step === 1) {
       if (line === null) return;
       locOk = line === BUG_LINE;
-      submitObjective("locate", locOk);
+      submitObjective("locate", { kind: "line", line });
       toast(locOk ? "Right line! Now fix it." : "Not that one. The bug is on line 3 (highlighted).");
       step = 2;
       draw();
@@ -69,7 +61,7 @@ export function mgBug(c: ShellSpec): void {
     if (fix === null) return;
     locked = true;
     const fixOk = fix === BUG_CORRECT_FIX;
-    submitObjective("fix", fixOk);
+    submitObjective("fix", { kind: "choice", choice: fix });
     fin(
       locOk && fixOk ? "good" : locOk || fixOk ? "part" : "badx",
       `<b>${fixOk ? "Patch applied." : "Patch rejected. The right fix is A."}</b> <code>power &lt;= 50</code> lets only players with LOW power escape, the opposite of the rule. "At least 50%" means 50 or more: <code>power &gt;= 50</code>. Option B (<code>&gt; 50</code>) would wrongly block a player with exactly 50%. IDE inspections catch many mistakes, but logic bugs like this one need tests and careful reading.`,

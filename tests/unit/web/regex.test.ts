@@ -35,15 +35,16 @@ describe("Regex objectives are locked separately", () => {
   });
 
   it("classification and pattern score independently", () => {
-    expect(submitObjective("classification", false)).toBe(true);
+    // 3 of 5 codes right: 3 × 1.2 = 3.6 points.
+    expect(submitObjective("classification", { kind: "verdicts", allow: [true, true, true, true, false] })).toBe(true);
     expect(run.state.phase).toBe("challenge-active");
-    expect(submitObjective("pattern", true)).toBe(true);
-    expect(run.state.objectiveResults["pond-regex.classification"]).toMatchObject({ status: "locked", scoreUnits: 0 });
+    expect(submitObjective("pattern", { kind: "choice", choice: REGEX_CORRECT_RULE })).toBe(true);
+    expect(run.state.objectiveResults["pond-regex.classification"]).toMatchObject({ status: "locked", scoreUnits: 3600 });
     expect(run.state.objectiveResults["pond-regex.pattern"]).toMatchObject({ status: "locked", scoreUnits: 6000 });
     expect(run.state.phase).toBe("challenge-feedback");
   });
 
   it("an unknown objective is ignored", () => {
-    expect(submitObjective("nope", true)).toBe(false);
+    expect(submitObjective("nope", { kind: "choice", choice: 0 })).toBe(false);
   });
 });

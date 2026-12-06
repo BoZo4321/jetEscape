@@ -98,7 +98,7 @@ export function recomputeResult(payload: RunResultPayload, options: RecomputeOpt
       } else if (submission.status === "skipped") {
         objectiveScores[objective.id] = 0;
       } else {
-        const correctness = evaluateObjective(challenge, objective.id, submission.answer);
+        const correctness = evaluateObjective(challenge, objective.id, submission.answer, { runId: payload.runId });
         if (correctness === null) errors.push(`invalid answer for ${objective.id}`);
         else objectiveScores[objective.id] = computeObjectiveUnits(objective.weight, correctness);
       }

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { answerFor } from "./answers";
 import {
   CHALLENGES,
   buildResultPayload,
@@ -9,8 +10,9 @@ import {
 } from "../../../packages/shared/src";
 import type { GameAction, ObjectiveAnswer, RunResultPayload, RunState } from "../../../packages/shared/src";
 
-const RIGHT: ObjectiveAnswer = { kind: "placeholder", correct: true };
-const WRONG: ObjectiveAnswer = { kind: "placeholder", correct: false };
+const RUN_ID = "run-1";
+const right = (id: string) => answerFor(id, true, RUN_ID);
+const wrong = (id: string) => answerFor(id, false, RUN_ID);
 
 const objectivesOf = (id: string) => CHALLENGES.find((c) => c.id === id)!.objectives.map((o) => o.id);
 
@@ -38,7 +40,7 @@ const playRun = (plan: Record<string, "right" | "wrong" | "skip">): RunState => 
       const mode = plan[stage] ?? "right";
       if (mode === "skip") s = step(s, { type: "SKIP" });
       else for (const id of objectivesOf(stage)) {
-        s = step(s, { type: "SUBMIT", objectiveId: id, answer: mode === "right" ? RIGHT : WRONG });
+        s = step(s, { type: "SUBMIT", objectiveId: id, answer: answerFor(id, mode === "right", RUN_ID) });
       }
       t += 5_000; // feedback, not timed
       s = step(s, { type: "CLOSE_FEEDBACK" });
@@ -58,7 +60,7 @@ describe("result payload", () => {
     const payload = buildResultPayload(playRun({ "forest-binary": "skip", "pond-merge": "wrong" }))!;
     expect(payload).toMatchObject({ payloadVersion: 1, runId: "run-1", eventId: "ev-1", nickname: "Kodee", timeMs: 10_000 });
     expect(payload.objectives["forest-binary"]).toEqual({ status: "skipped" });
-    expect(payload.objectives["pond-merge"]).toEqual({ status: "answered", answer: WRONG });
+    expect(payload.objectives["pond-merge"]).toEqual({ status: "answered", answer: wrong("pond-merge") });
     expect(Object.keys(payload.challengeTimeMs)).toHaveLength(10);
     expect(payload.challengeTimeMs["cave-git-rescue"]).toBe(1_000);
     expect(payload).not.toHaveProperty("score");
@@ -114,7 +116,23 @@ describe("server recomputation", () => {
     ["negative time", (p) => { p.challengeTimeMs["pond-quiz"] = -5; }, "invalid time for pond-quiz"],
     ["time sum", (p) => { p.timeMs = 1; }, "time total mismatch"],
     ["unknown time", (p) => { p.challengeTimeMs["bonus"] = 0; }, "unknown challenge time bonus"],
+    ["claimed correctness", (p) => { p.objectives["cave-quiz"] = { status: "answered", answer: { kind: "placeholder", correct: true } as unknown as ObjectiveAnswer }; }, "invalid answer for cave-quiz"],
+    ["answer of another kind", (p) => { p.objectives["pond-merge"] = { status: "answered", answer: { kind: "choice", choice: 0 } }; }, "invalid answer for pond-merge"],
+    ["duplicate frames", (p) => { p.objectives["forest-call-stack"] = { status: "answered", answer: { kind: "frames", frames: ["main", "main", "check", "validate"] } }; }, "invalid answer for forest-call-stack"],
+    ["unknown frame", (p) => { p.objectives["forest-call-stack"] = { status: "answered", answer: { kind: "frames", frames: ["main", "load", "check", "hack"] } }; }, "invalid answer for forest-call-stack"],
+    ["too few verdicts", (p) => { p.objectives["pond-regex.classification"] = { status: "answered", answer: { kind: "verdicts", allow: [true] } }; }, "invalid answer for pond-regex.classification"],
+    ["choice out of range", (p) => { p.objectives["cave-kotlin-quiz"] = { status: "answered", answer: { kind: "choice", choice: 7 } }; }, "invalid answer for cave-kotlin-quiz"],
+    ["unknown git command", (p) => { p.objectives["cave-git-rescue.commit"] = { status: "answered", answer: { kind: "commands", commands: [1, 2, 99] } }; }, "invalid answer for cave-git-rescue.commit"],
   ];
+
+  it("a perfect run is worth exactly 100 points", () => {
+    expect(recomputeResult(buildResultPayload(playRun({}))!)).toMatchObject({ ok: true, scoreUnits: 100_000, ending: "hero" });
+  });
+
+  it("the Binary Lock answer only fits its own run: another run ID makes it wrong", () => {
+    const p = tamper((p) => { p.runId = "someone-else"; });
+    expect(recomputeResult(p)).toMatchObject({ ok: true, scoreUnits: 88_000, objectiveScores: { "forest-binary": 0 } });
+  });
 
   it.each(cases)("rejects tampered %s", (_name, mutate, error) => {
     expect(errorsOf(tamper(mutate))).toContain(error);

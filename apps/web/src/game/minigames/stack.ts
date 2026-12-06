@@ -1,23 +1,11 @@
+import { STACK_ANSWER, STACK_CHOICES, STACK_CODE } from "@jetescape/shared";
 import { HT, $ } from "../../ui/dom";
 import { toast } from "../../ui/hud";
 import { fin, mgShell, onGo, onSkip, onTest, setGo, type ShellSpec } from "../../ui/minigame";
 import { close } from "../../ui/popup";
 import { closeFeedback, skipActive, submitActive } from "../flow";
 
-export const STACK_CODE = [
-  "function main() { load(); }",
-  "function load() {",
-  "  check();",
-  "  open();",
-  "}",
-  "function check() { validate(); }",
-  "function validate() {",
-  "  // BREAKPOINT: paused here",
-  "}",
-  "function open() { /* ... */ }",
-] as const;
-export const STACK_ANSWER = ["main", "load", "check", "validate"] as const;
-export const STACK_CHOICES = ["validate", "open", "main", "check", "load"] as const;
+export { STACK_ANSWER, STACK_CHOICES, STACK_CODE };
 
 export function countCorrectFrames(slots: readonly (string | null)[]): number {
   return slots.filter((f, i) => f === STACK_ANSWER[i]).length;
@@ -66,7 +54,7 @@ export function mgStack(c: ShellSpec): void {
     if (locked || s.some((f) => f === null)) return;
     locked = true;
     const k = countCorrectFrames(s);
-    submitActive(k === 4);
+    submitActive({ kind: "frames", frames: s.filter((f): f is string => f !== null) });
     document.querySelectorAll<HTMLButtonElement>("#slt .slot").forEach((b) => {
       const i = Number(b.dataset["s"]);
       b.classList.add(s[i] === STACK_ANSWER[i] ? "okb" : "badb");

@@ -1,6 +1,6 @@
 import type { AddressInfo } from "node:net";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { buildResultPayload, type RunResultPayload } from "../../packages/shared/src";
+import { buildResultPayload, sampleAnswer, type RunResultPayload } from "../../packages/shared/src";
 import { createApiClient, type ApiClient } from "../../apps/web/src/api/client";
 import { createRunStore, type RunStore } from "../../apps/web/src/game/run";
 import { createMockServer } from "../mock-server";
@@ -15,8 +15,9 @@ const finishedRun = (nickname: string, correct: (room: number, q: number) => boo
       store.dispatch({ type: "OPEN_COMPUTER", computerId: store.computerFor(room, q)!.id });
       while (store.state.phase === "challenge-active") {
         now += ms;
-        for (const o of store.activeChallenge()!.objectives)
-          store.dispatch({ type: "SUBMIT", objectiveId: o.id, answer: { kind: "placeholder", correct: correct(room, q) } });
+        const ch = store.activeChallenge()!;
+        for (const o of ch.objectives)
+          store.dispatch({ type: "SUBMIT", objectiveId: o.id, answer: sampleAnswer(ch, o.id, correct(room, q), store.state.runId)! });
         store.dispatch({ type: "CLOSE_FEEDBACK" });
       }
     }
