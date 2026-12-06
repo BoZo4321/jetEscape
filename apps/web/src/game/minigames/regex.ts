@@ -1,18 +1,11 @@
+import { REGEX_CODES, REGEX_CORRECT_RULE, REGEX_RULES } from "@jetescape/shared";
 import { HT, $ } from "../../ui/dom";
 import { toast } from "../../ui/hud";
 import { fin, mgShell, onGo, onSkip, onTest, setGo, type ShellSpec } from "../../ui/minigame";
 import { close } from "../../ui/popup";
 import { closeFeedback, skipActive, submitObjective } from "../flow";
 
-export const REGEX_CODES: readonly (readonly [string, 0 | 1])[] = [
-  ["AB123", 1],
-  ["ABC123", 0],
-  ["XY987", 1],
-  ["AB12", 0],
-  ["123AB", 0],
-];
-export const REGEX_RULES = ["^[A-Z]{2}[0-9]{3}$", "^[A-Z]+[0-9]+$", "^[0-9]{3}[A-Z]{2}$"] as const;
-export const REGEX_CORRECT_RULE = 0;
+export { REGEX_CODES, REGEX_CORRECT_RULE, REGEX_RULES };
 
 const WHY: Readonly<Record<string, string>> = {
   AB123: "2 letters + 3 digits",
@@ -65,8 +58,8 @@ export function mgRegex(c: ShellSpec): void {
     locked = true;
     const k = countCorrectCodes(cl);
     const pick = rule;
-    submitObjective("classification", k === REGEX_CODES.length);
-    submitObjective("pattern", pick === REGEX_CORRECT_RULE);
+    submitObjective("classification", { kind: "verdicts", allow: cl.map((v) => v === 1) });
+    submitObjective("pattern", { kind: "choice", choice: pick });
     $("rows").innerHTML = REGEX_CODES.map(
       ([v, a], i) =>
         `<div class="rrow"><code class="big">${v}</code><span class="sm res ${cl[i] === a ? "okt" : "badt"}">${a ? "ALLOW" : "BLOCK"} · ${WHY[v]} ${cl[i] === a ? "✓" : "✗"}</span></div>`,

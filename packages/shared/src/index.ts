@@ -8,3 +8,4 @@ export * from "./evaluators";
 export * from "./engine";
 export * from "./results";
 export * from "./schemas";
+export * from "./minigames";

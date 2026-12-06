@@ -66,7 +66,7 @@ export function gameReducer(state: RunState, action: GameAction, env: EngineEnv)
       const objective = challenge?.objectives.find((o) => o.id === action.objectiveId);
       const current = state.objectiveResults[action.objectiveId];
       if (challenge === undefined || objective === undefined || current?.status !== "pending") return state;
-      const correctness = evaluateObjective(challenge, objective.id, action.answer);
+      const correctness = evaluateObjective(challenge, objective.id, action.answer, { runId: state.runId });
       if (correctness === null) return state; // answer does not fit this challenge
       const next: RunState = {
         ...state,

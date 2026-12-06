@@ -1,34 +1,17 @@
+import { binaryCode, toBCD } from "@jetescape/shared";
 import { $ } from "../../ui/dom";
 import { toast } from "../../ui/hud";
 import { fin, mgShell, onGo, onSkip, onTest, setGo, type ShellSpec } from "../../ui/minigame";
 import { close, setKeyHandler } from "../../ui/popup";
-import { TEST } from "../config";
 import { closeFeedback, skipActive, submitActive } from "../flow";
 import { run } from "../run";
 
 const KEYS = [1, 2, 3, 4, 5, 6, 7, 8, 9, "C", 0, "⌫"] as const;
 
-export function toBCD(n: number): string[] {
-  return String(n)
-    .split("")
-    .map((d) => (+d).toString(2).padStart(4, "0"));
-}
+export { toBCD };
 
-export function randomCode(random: () => number): number {
-  return 1000 + Math.floor(random() * 9000);
-}
-
-let codeRun = "";
-let code = 0;
-
-function codeForRun(): number {
-  if (TEST) return 2026;
-  if (codeRun !== run.state.runId) {
-    codeRun = run.state.runId;
-    code = randomCode(Math.random);
-  }
-  return code;
-}
+/** The code is derived from the run ID in shared, so the server can check the answer. */
+const codeForRun = (): number => binaryCode(run.state.runId);
 
 export function mgBinary(c: ShellSpec): void {
   const n = codeForRun();
@@ -75,7 +58,7 @@ export function mgBinary(c: ShellSpec): void {
     if (locked || ent.length !== 4) return;
     const ok = ent === D.join("");
     locked = true;
-    submitActive(ok);
+    submitActive({ kind: "digits", digits: ent });
     shown = true;
     drawBits();
     fin(

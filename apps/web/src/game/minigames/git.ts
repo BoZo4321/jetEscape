@@ -1,3 +1,4 @@
+import type { ObjectiveAnswer } from "@jetescape/shared";
 import { HT, $ } from "../../ui/dom";
 import { fin, mgShell, onGo, onSkip, onTest, setGo, type ShellSpec } from "../../ui/minigame";
 import { closeFeedback, skipActive, submitObjective } from "../flow";
@@ -5,6 +6,7 @@ import { GIT_CMDS, GIT_OBJECTIVES, gitFinished, gitInit, gitRun, type GitState }
 
 export function mgGit(c: ShellSpec, next: () => void): void {
   let g: GitState = gitInit();
+  let cmds: number[] = [];
   let done = false;
   mgShell(
     c,
@@ -32,9 +34,11 @@ export function mgGit(c: ShellSpec, next: () => void): void {
   const submit = (): void => {
     if (done) return;
     done = true;
-    submitObjective("branch", g.ob[0]);
-    submitObjective("stage", g.ob[1]);
-    submitObjective("commit", g.ob[2]);
+    // The commands run since the last "Start over"; shared replays them to score each goal.
+    const answer: ObjectiveAnswer = { kind: "commands", commands: [...cmds] };
+    submitObjective("branch", answer);
+    submitObjective("stage", answer);
+    submitObjective("commit", answer);
     const k = g.ob.filter(Boolean).length;
     $("cmds")
       .querySelectorAll("button")
@@ -53,6 +57,7 @@ export function mgGit(c: ShellSpec, next: () => void): void {
   const exec = (i: number): void => {
     if (done || gitFinished(g)) return;
     gitRun(g, i);
+    cmds.push(i);
     draw();
     if (gitFinished(g)) setTimeout(submit, 500);
   };
@@ -64,12 +69,14 @@ export function mgGit(c: ShellSpec, next: () => void): void {
   $("rst").onclick = () => {
     if (done) return;
     g = gitInit();
+    cmds = [];
     draw();
   };
   onGo(submit);
   onTest(() => {
     if (done) return;
     g = gitInit();
+    cmds = [];
     [1, 2, 3].forEach(exec);
   });
   onSkip(() => {

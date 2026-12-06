@@ -1,3 +1,4 @@
+import { MERGE_CONFLICTS, type MergeSide } from "@jetescape/shared";
 import { $ } from "../../ui/dom";
 import { toast } from "../../ui/hud";
 import { fin, mgShell, onGo, onSkip, onTest, setGo, type ShellSpec } from "../../ui/minigame";
@@ -7,15 +8,16 @@ import { closeFeedback, skipActive, submitActive } from "../flow";
 export const YOURS = 0;
 export const INCOMING = 1;
 export type Side = typeof YOURS | typeof INCOMING;
+/** Button index -> side name sent in the answer. */
+const SIDES: readonly MergeSide[] = ["yours", "incoming"];
 
-export const MERGE_CONFLICTS: readonly (readonly [string, string, string, string, Side])[] = [
-  ["DOOR CONTROL", "Door must be UNLOCKED", "door.lock()", "door.unlock()", INCOMING],
-  ["ALARM SYSTEM", "Alarm must be OFF", "alarm.disable()", "alarm.enable()", YOURS],
-  ["BACKUP SYSTEM", "Backup must be ON", "backup.start()", "backup.stop()", YOURS],
-];
+export { MERGE_CONFLICTS };
+
+/** Button index of the side that resolves conflict block `i` correctly. */
+export const correctSide = (i: number): Side => (MERGE_CONFLICTS[i]?.[4] === "yours" ? YOURS : INCOMING);
 
 export function countCorrectMerges(ch: readonly (number | null)[]): number {
-  return MERGE_CONFLICTS.filter((x, i) => ch[i] === x[4]).length;
+  return MERGE_CONFLICTS.filter((_, i) => ch[i] === correctSide(i)).length;
 }
 
 export function mgMerge(c: ShellSpec): void {
@@ -62,11 +64,11 @@ export function mgMerge(c: ShellSpec): void {
     if (locked || ch.some((x) => x === null)) return;
     locked = true;
     const k = countCorrectMerges(ch);
-    submitActive(k === MERGE_CONFLICTS.length);
+    submitActive({ kind: "sides", sides: ch.map((s) => SIDES[s ?? 0]!) });
     document.querySelectorAll<HTMLButtonElement>("#cf .side").forEach((b) => {
       const i = Number(b.dataset["c"]);
       const s = Number(b.dataset["s"]);
-      if (s === MERGE_CONFLICTS[i]![4]) b.classList.add("okb");
+      if (s === correctSide(i)) b.classList.add("okb");
       else if (s === ch[i]) b.classList.add("badb");
     });
     fin(
@@ -80,7 +82,7 @@ export function mgMerge(c: ShellSpec): void {
   });
   onTest(() => {
     if (locked) return;
-    ch = MERGE_CONFLICTS.map((x) => x[4]);
+    ch = MERGE_CONFLICTS.map((_, i) => correctSide(i));
     draw();
   });
   onSkip(() => {

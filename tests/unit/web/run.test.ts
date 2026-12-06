@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { computerAt, createRunStore, roomIdAt, type RunStore } from "../../../apps/web/src/game/run";
-import { DEFAULT_CONTENT, formatScore, maxScoreUnits, totalScoreUnits } from "../../../packages/shared/src";
+import { DEFAULT_CONTENT, formatScore, sampleAnswer, maxScoreUnits, totalScoreUnits } from "../../../packages/shared/src";
 
 const makeStore = (test = false) => {
   let now = 1_000_000;
@@ -18,7 +18,8 @@ const makeStore = (test = false) => {
 const answerActive = (store: RunStore, correct: boolean) => {
   const ch = store.activeChallenge();
   expect(ch).toBeDefined();
-  for (const o of ch!.objectives) store.dispatch({ type: "SUBMIT", objectiveId: o.id, answer: { kind: "placeholder", correct } });
+  for (const o of ch!.objectives)
+    store.dispatch({ type: "SUBMIT", objectiveId: o.id, answer: sampleAnswer(ch!, o.id, correct, store.state.runId)! });
 };
 
 describe("room and computer mapping", () => {

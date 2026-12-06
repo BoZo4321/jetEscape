@@ -4,12 +4,14 @@ import { fin, mgShell, onGo, onSkip, onTest, setGo } from "../../ui/minigame";
 import { close } from "../../ui/popup";
 import type { QuizData } from "../challenges";
 import { TEST } from "../config";
-import { closeFeedback, skipActive, submitActive } from "../flow";
+import { activeKey, closeFeedback, skipActive, submitActive } from "../flow";
 
 const LETTERS = "ABCD";
 
 export function mgQuiz(c: QuizData, after?: () => void): void {
-  const order = TEST ? [c.a, ...c.o.map((_, n) => n).filter((n) => n !== c.a)] : c.o.map((_, n) => n);
+  // The right option comes from the shared answer key; only used for feedback after the lock.
+  const a = activeKey("choice")?.correct ?? -1;
+  const order = TEST ? [a, ...c.o.map((_, n) => n).filter((n) => n !== a)] : c.o.map((_, n) => n);
   let pick: number | null = null;
   let locked = false;
   mgShell(
@@ -36,18 +38,18 @@ export function mgQuiz(c: QuizData, after?: () => void): void {
   };
   onGo(() => {
     if (pick === null || locked) return;
-    const ok = pick === c.a;
+    const ok = pick === a;
     locked = true;
-    submitActive(ok);
+    submitActive({ kind: "choice", choice: pick });
     for (const x of buttons()) {
       x.classList.remove("sel");
       const n = Number(x.dataset["i"]);
-      if (n === c.a) x.classList.add("ok");
+      if (n === a) x.classList.add("ok");
       else if (n === pick) x.classList.add("bad");
     }
-    fin(ok ? "good" : "badx", `<b>${ok ? "Correct!" : `Not quite. The answer is ${LETTERS[c.a]}.`}</b> ${c.x}`, leave, !!after);
+    fin(ok ? "good" : "badx", `<b>${ok ? "Correct!" : `Not quite. The answer is ${LETTERS[a]}.`}</b> ${c.x}`, leave, !!after);
   });
-  onTest(() => qo.querySelector<HTMLButtonElement>(`[data-i="${c.a}"]`)?.click());
+  onTest(() => qo.querySelector<HTMLButtonElement>(`[data-i="${a}"]`)?.click());
   onSkip(() => {
     locked = true;
     skipActive();
