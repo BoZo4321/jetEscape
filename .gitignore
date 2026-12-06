@@ -7,6 +7,9 @@ build/
 *.db-shm
 .env
 *.log
+# booth launcher (scripts/start.mjs): log i trenutna adresa
+logs/
+ADRESA.txt
 .DS_Store
 # IntelliJ – lična podešavanja (deljena ostaju u .idea)
 .idea/workspace.xml

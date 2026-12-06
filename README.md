@@ -42,15 +42,20 @@ npm run reset-event         # nova lista (novi event); stari rezultati ostaju u 
 Env promenljive servera: `PORT` (8787), `DB_PATH` (`jetescape.db`), `WEB_DIST` (`apps/web/dist`).
 Build: `VITE_TEST=true|false` (podrazumevano uključeno u dev-u, isključeno u build-u).
 
-## Dan događaja (laptop + Cloudflare Tunnel)
+## Dan događaja (dupli klik)
 
-Jednom: `winget install --id Cloudflare.cloudflared`
+Jednom na laptopu: [Node.js](https://nodejs.org) 22.13+ i `winget install --id Cloudflare.cloudflared`.
 
-1. `npm run build`, pa `npm start` (terminal 1).
-2. `npm run tunnel` (terminal 2) – ispiše adresu `https://….trycloudflare.com`.
-3. Na laptopu otvori **tu** adresu + `/admin` (ne localhost), da bi QR vodio na javnu adresu.
-4. Igrači skeniraju QR; posle prvog učitavanja igra radi i bez mreže, a rezultat se šalje kad se veza vrati.
+| Fajl | Kada |
+|---|---|
+| `Pokreni.bat` | Svaki dan: podiže igru preko interneta (tunel) i otvara admin sa QR kodom. |
+| `Pokreni - lokalno (bez interneta).bat` | Nema interneta: telefoni i laptop moraju biti na istom Wi-Fi-ju (ili hotspotu laptopa). |
+| `Pokreni - novi event.bat` | Prvi dan novog job fair-a: prazna lista, stari rezultati ostaju u bazi. |
+| `Pokreni - force build.bat` | Kad igra ne prikazuje poslednje izmene. |
 
-**Tunel ne gasiti do kraja događaja.** Novi start = nova adresa: telefoni koji su skenirali stari QR,
-a još nisu poslali rezultat, šalju ga na staru adresu i on ne stiže. Kratak pad mreže je u redu
-(tunel se sam ponovo poveže na istu adresu). Baza (`jetescape.db`) je na laptopu i ne zavisi od tunela.
+- Admin se otvara sam; adresa je upisana i u `ADRESA.txt`. Igrači skeniraju QR sa admin ekrana.
+- **Prozor ne zatvarati do kraja događaja.** Zatvaranje prozora gasi igru; novi start sa tunelom = nova adresa i stari QR više ne radi.
+- Bez interneta prozor piše „čekam internet konekciju” i nastavlja sam kad internet stigne. Ako interneta nema, zatvori prozor i klikni lokalni fajl.
+- Lokalni režim: pri prvom pokretanju Windows pita za firewall – dozvoli „Private networks”. Igra radi dok su telefoni na istom Wi-Fi-ju (nema offline keša na telefonu).
+- Kad nešto ne radi: `logs/start.log`.
+- Mac: `node scripts/start.mjs` (opcije `--local`, `--reset`, `--rebuild`).
