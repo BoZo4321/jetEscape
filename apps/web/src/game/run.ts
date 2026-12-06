@@ -1,3 +1,4 @@
+import { currentEventId } from "../api/config";
 import { TEST } from "./config";
 import {
   DEFAULT_CONTENT,
@@ -26,7 +27,8 @@ export interface RunEnv {
   clock: Clock;
   random: () => number;
   newId: () => string;
-  eventId: string;
+  /** The active event, read each time a fresh run is created (it may arrive after app start). */
+  eventId: string | (() => string);
   content?: GameContent;
   /** Enables test-only helpers (score override). */
   test?: boolean;
@@ -74,7 +76,14 @@ export function computerAt(content: GameContent, room: number, q: number): Compu
 export function createRunStore(env: RunEnv): RunStore {
   const content = env.content ?? DEFAULT_CONTENT;
   const fresh = (): RunState =>
-    createRunState({ runId: env.newId(), eventId: env.eventId, sessionStartedAt: env.clock.now() }, content);
+    createRunState(
+      {
+        runId: env.newId(),
+        eventId: typeof env.eventId === "function" ? env.eventId() : env.eventId,
+        sessionStartedAt: env.clock.now(),
+      },
+      content,
+    );
   let state = fresh();
   let override: number | null = null;
   const maxUnits = maxScoreUnits(content.challenges);
@@ -174,4 +183,4 @@ const newId = (): string =>
     ? crypto.randomUUID()
     : `run-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
 
-export const run: RunStore = createRunStore({ clock: systemClock, random: Math.random, newId, eventId: "local", test: TEST });
+export const run: RunStore = createRunStore({ clock: systemClock, random: Math.random, newId, eventId: currentEventId, test: TEST });

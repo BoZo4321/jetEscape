@@ -107,10 +107,10 @@ export function createMockServer(now: () => number = () => Date.now()): Server {
       const limit = Math.min(100, Math.max(1, Number.parseInt(url.searchParams.get("limit") ?? "10", 10) || 10));
       return send(res, 200, sorted().slice(0, limit).map(entry));
     }
-    if (req.method === "GET" && url.pathname === "/api/booth") {
+    if (req.method === "GET" && url.pathname === "/api/results") {
       const all = sorted();
       return send(res, 200, {
-        leaderboard: all.slice(0, 10).map(entry),
+        runs: all.map(entry),
         completedRuns: all.length,
         rescues: all.filter((r) => r.ending === "hero").length,
       });

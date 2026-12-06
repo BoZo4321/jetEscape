@@ -7,14 +7,21 @@
     "packages/*"
   ],
   "scripts": {
-    "build": "tsc -b",
+    "build": "tsc -b && npm run build -w @jetescape/web",
     "typecheck": "tsc -b",
     "clean": "tsc -b --clean",
     "test": "vitest run",
-    "mock": "node --experimental-strip-types --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./tests/mock/register.mjs tests/mock-server.ts"
+    "mock": "node --experimental-strip-types --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./scripts/ts-loader/register.mjs tests/mock-server.ts",
+    "server": "node --experimental-strip-types --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./scripts/ts-loader/register.mjs apps/server/src/index.ts",
+    "reset-event": "node --experimental-strip-types --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./scripts/ts-loader/register.mjs apps/server/src/reset-event.ts",
+    "start": "npm run server",
+    "tunnel": "cloudflared tunnel --url http://localhost:8787"
   },
   "devDependencies": {
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=22.13"
   }
 }

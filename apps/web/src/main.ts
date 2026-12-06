@@ -1,5 +1,6 @@
+import { registerSW } from "virtual:pwa-register";
+import { refreshConfig } from "./api/config";
 import { startOutbox } from "./api/sync";
-import { initBooth } from "./booth/booth";
 import { onAfterGrid, start } from "./engine";
 import { pointsToUnits } from "@jetescape/shared";
 import { TEST } from "./game/config";
@@ -8,14 +9,20 @@ import { run } from "./game/run";
 import { loadSprites } from "./sprites/loader";
 import { flushPx } from "./sprites/pixels";
 
+// Keeps the game on the phone for offline play (production build only; a no-op in dev).
+void registerSW({ immediate: true });
+
 loadSprites();
 onAfterGrid(flushPx);
 
 start();
 initRooms();
 build(0);
+void refreshConfig();
+window.addEventListener("online", () => void refreshConfig());
 startOutbox();
-initBooth();
+// Room jump buttons are a test tool: players only see the HUD (room, timer, progress).
+if (!TEST) for (const b of document.querySelectorAll<HTMLButtonElement>("[data-room]")) b.hidden = true;
 
 declare global {
   interface Window {

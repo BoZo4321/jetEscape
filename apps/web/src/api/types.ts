@@ -12,6 +12,8 @@ export type { RunResultPayload };
 export interface ScoreResponse {
   runId: string;
   rank: number;
+  /** Name as stored: a taken nickname gets a number ("Ana 2"). Missing from older servers / the mock. */
+  nickname?: string;
 }
 
 /** One row of GET /api/leaderboard. score is in points (one decimal), createdAt ISO 8601. */
@@ -23,9 +25,8 @@ export interface LeaderboardEntry {
   createdAt: string;
 }
 
-/** GET /api/booth */
-export interface BoothSnapshot {
-  leaderboard: LeaderboardEntry[];
-  completedRuns: number;
-  rescues: number;
+/** GET /api/config: the active event. Runs carry eventId; the server rejects runs of other events. */
+export interface EventConfig {
+  eventId: string;
+  eventName: string;
 }

@@ -40,7 +40,7 @@ describe("mock API server", () => {
   });
   afterEach(() => new Promise<void>((r) => server.close(() => r())));
 
-  it("recomputes the score, ranks runs (score desc, time asc) and fills the booth snapshot", async () => {
+  it("recomputes the score, ranks runs (score desc, time asc) and fills the results counters", async () => {
     const slow = finishedRun("slow", () => true, 2000);
     const fast = finishedRun("fast", () => true, 1000);
     const weak = finishedRun("weak", (room) => room === 1);
@@ -54,16 +54,16 @@ describe("mock API server", () => {
       ["weak", 27, "system-failure"],
     ]);
     expect((await api.getLeaderboard(1)).length).toBe(1);
-    const booth = await api.getBooth();
-    expect(booth.completedRuns).toBe(3);
-    expect(booth.rescues).toBe(2);
+    const results = await (await fetch(`${base}/api/results`)).json();
+    expect(results.completedRuns).toBe(3);
+    expect(results.rescues).toBe(2);
   });
 
   it("an exact retry returns the same result and is stored once", async () => {
     const p = finishedRun("again", () => true);
     const first = await api.postScore(p);
     expect(await api.postScore(p)).toEqual(first);
-    expect((await api.getBooth()).completedRuns).toBe(1);
+    expect((await (await fetch(`${base}/api/results`)).json()).completedRuns).toBe(1);
   });
 
   it("a conflicting payload for a known runId gets 409, invalid input 400 / 422", async () => {

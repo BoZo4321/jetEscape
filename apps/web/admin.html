@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>ESCAPE.EXE – Admin</title>
+<style>
+  body { margin: 0; font: 16px/1.4 ui-monospace, Menlo, Consolas, monospace; background: #0b0e17; color: #e8ecf4; }
+  main { max-width: 960px; margin: 0 auto; padding: 24px 16px; }
+  h1 { font-size: 20px; margin: 0 0 16px; } h1 span { color: #21d789; }
+  .top { display: grid; grid-template-columns: auto 1fr; gap: 16px; align-items: start; }
+  .qr { background: #141826; padding: 16px; border-radius: 12px; text-align: center; }
+  .qr img { display: block; width: 220px; height: 220px; background: #fff; border-radius: 8px; }
+  .qr small { display: block; margin: 8px 0; color: #8a93a8; word-break: break-all; max-width: 220px; }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .stat { background: #141826; padding: 16px; border-radius: 12px; }
+  .stat b { display: block; font-size: 40px; color: #21d789; }
+  .stat span { color: #8a93a8; }
+  #status { color: #ffcf5a; min-height: 1.4em; grid-column: 1 / -1; }
+  table { width: 100%; border-collapse: collapse; margin-top: 24px; background: #141826; border-radius: 12px; overflow: hidden; }
+  th, td { padding: 8px 12px; text-align: left; border-bottom: 1px solid #2a3042; }
+  th { color: #8a93a8; font-weight: 400; } td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .yes { color: #21d789; } .no { color: #ff8a8a; }
+  @media (max-width: 640px) { .top { grid-template-columns: 1fr; } .qr img { margin: 0 auto; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>ESCAPE.EXE <span>· admin</span></h1>
+  <div class="top">
+    <div class="qr">
+      <img id="qr" alt="QR code to play the game">
+      <small id="qrUrl"></small>
+    </div>
+    <div class="stats">
+      <div class="stat"><b id="runs">–</b><span>completed runs</span></div>
+      <div class="stat"><b id="rescues">–</b><span>Kodee rescues</span></div>
+      <p id="status" role="status"></p>
+    </div>
+  </div>
+  <table>
+    <thead><tr><th>#</th><th>Player</th><th>Survived</th><th class="num">Score</th><th class="num">Time</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+</main>
+<script type="module" src="/src/admin/admin.ts"></script>
+</body>
+</html>
