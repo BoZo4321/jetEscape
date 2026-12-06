@@ -29,11 +29,13 @@ export function createApp(db: Db, options: AppOptions = {}): Express {
     res.json({ ok: true });
   });
 
-  // One origin: the game at /, the admin page at /admin, the API at /api/* (handled above, so
+  // One origin: the game at /, the booth screen at /admin, the players' leaderboard at /leaderboard,
+  // the API at /api/* (handled above, so
   // unknown API routes stay JSON 404s and never fall through to HTML).
   const dist = options.webDist;
   if (dist) {
     app.get("/admin", (_req, res) => res.sendFile(join(dist, "admin.html")));
+    app.get("/leaderboard", (_req, res) => res.sendFile(join(dist, "leaderboard.html")));
     app.use(
       express.static(dist, {
         index: "index.html",
