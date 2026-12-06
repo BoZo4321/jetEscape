@@ -23,10 +23,11 @@ import { FOREST_BUSHES, FOREST_TREES, createBush, createHollow, createTree, fore
 import { POND_ROCKS, POND_TREES, createRock, pondDoorBox, pondDoorSign, pondGround, pondStep, resetPond } from "../rooms/pond";
 import { CAGE_AT, CRYS, caveDoorBox, caveDoorSign, caveGround, createCage, createCrystal, resetCave } from "../rooms/cave";
 import { computerRings, createComputer, type Computer } from "../sprites/computer";
-import { $ } from "../ui/dom";
+import { $, HT } from "../ui/dom";
 import { onRoomButton, setActiveRoom, setProgress, setRoomName, setTimer, toast } from "../ui/hud";
 import { close, isOpen, pop } from "../ui/popup";
 import { CH, KOTLIN, type Challenge } from "./challenges";
+import { POSTER_LINES, POSTER_TITLE, WELCOME_LINES, WELCOME_TITLE } from "./office-texts";
 import { mgBinary } from "./minigames/binary";
 import { mgBug } from "./minigames/bug";
 import { mgGit } from "./minigames/git";
@@ -83,7 +84,7 @@ export const DOORS: readonly { x: number; y: number }[] = [
   { x: 0.935, y: 0.36 },
 ];
 
-type Target = { k: "pc"; o: Computer } | { k: "door" };
+type Target = { k: "pc"; o: Computer } | { k: "door" } | { k: "poster" };
 
 interface Placed {
   X: number;
@@ -91,7 +92,9 @@ interface Placed {
   o: WorldObject;
 }
 
-const WELCOME = `<p>JetBrains builds the IDEs millions of developers use every day, like IntelliJ IDEA, PyCharm and WebStorm, and created the Kotlin language. Their IDEs inspect your code, refactor it safely and have Git built in.</p><p><b>Your mission:</b> Kodee, the Kotlin mascot, is trapped in a cage deep in the cave. Repair the systems on the way to free it.</p><p><b>How to play:</b> tap where you want to walk and tap a computer to open its challenge. Each room has 3 computers; the exit opens when every one is finished or skipped. Only time spent inside challenges counts. Your score stays hidden until the final reboot, and how well you do decides Kodee's fate.</p><button class="go" id="ok">Got it, open the door</button>`;
+const list = (lines: readonly string[]): string => `<ul>${lines.map((l) => `<li>${HT(l)}</li>`).join("")}</ul>`;
+const WELCOME = `${list(WELCOME_LINES)}<button class="go" id="ok">Got it, open the door</button>`;
+const POSTER = `${list(POSTER_LINES)}<button class="go" id="posterOk">Close</button>`;
 
 const PCS: Computer[] = [];
 let placed: Placed[] = [];
@@ -140,6 +143,7 @@ function mount(def: Challenge, stage: number): void {
 
 function approach(t: Target): { x: number; y: number } {
   if (t.k === "pc") return { x: t.o.x + 0.12 * V.U, y: t.o.y + 0.02 * V.U };
+  if (t.k === "poster") return { x: POSTER_AT.x * V.WW, y: POSTER_AT.y * V.H };
   const d = DOORS[RS.room]!;
   return { x: d.x * V.WW, y: d.y * V.H };
 }
@@ -149,11 +153,21 @@ function boxes(): { t: Target; b: Box }[] {
   for (const o of PCS) if (o.box) out.push({ t: { k: "pc", o }, b: o.box });
   const db = ROOMS[RS.room]!.doorBox?.(getCamX());
   if (db) out.push({ t: { k: "door" }, b: db });
+  if (RS.room === 0) out.push({ t: { k: "poster" }, b: posterBox(getCamX()) });
   return out;
 }
 
+/** The JetBrains poster on the office wall (same area the office shader paints, see rooms/office.ts). */
+const POSTER_AT = { x: 0.68, y: 0.38 };
+const posterBox = (camX: number): Box => [0.6 * V.WW - camX, 0.05 * V.H, 0.76 * V.WW - camX, 0.25 * V.H];
+
+function poster(): void {
+  pop(POSTER_TITLE, POSTER);
+  $("posterOk").onclick = () => close();
+}
+
 function welcome(o: Computer): void {
-  pop("Welcome to the JetBrains office", WELCOME);
+  pop(WELCOME_TITLE, WELCOME);
   $("ok").onclick = () => {
     close();
     // The active event may have arrived (or changed) after this run was created.
@@ -165,6 +179,10 @@ function welcome(o: Computer): void {
 }
 
 export function use(t: Target): void {
+  if (t.k === "poster") {
+    poster();
+    return;
+  }
   if (t.k === "door") {
     if (!RS.doorOpen) {
       toast(RS.room === 3 ? "Locked. Reboot the system first." : "Locked. Finish or skip every computer in this room first.");
