@@ -13,7 +13,6 @@
   .qr { background: #141826; padding: 16px; border-radius: 12px; text-align: center; }
   .qr img { display: block; width: 220px; height: 220px; background: #fff; border-radius: 8px; }
   .qr small { display: block; margin: 8px 0; color: #8a93a8; word-break: break-all; max-width: 220px; }
-  .qr a { color: #21d789; }
   .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
   .stat { background: #141826; padding: 16px; border-radius: 12px; }
   .stat b { display: block; font-size: 40px; color: #21d789; }
@@ -22,7 +21,6 @@
   table { width: 100%; border-collapse: collapse; margin-top: 24px; background: #141826; border-radius: 12px; overflow: hidden; }
   th, td { padding: 8px 12px; text-align: left; border-bottom: 1px solid #2a3042; }
   th { color: #8a93a8; font-weight: 400; } td.num { text-align: right; font-variant-numeric: tabular-nums; }
-  td.id { color: #8a93a8; font-size: 12px; }
   .yes { color: #21d789; } .no { color: #ff8a8a; }
   @media (max-width: 640px) { .top { grid-template-columns: 1fr; } .qr img { margin: 0 auto; } }
 </style>
@@ -34,7 +32,6 @@
     <div class="qr">
       <img id="qr" alt="QR code to play the game">
       <small id="qrUrl"></small>
-      <a id="qrDownload" download="escape-exe-qr.png">Download PNG</a>
     </div>
     <div class="stats">
       <div class="stat"><b id="runs">–</b><span>completed runs</span></div>
@@ -43,7 +40,7 @@
     </div>
   </div>
   <table>
-    <thead><tr><th>#</th><th>Player</th><th>Survived</th><th class="num">Score</th><th class="num">Time</th><th>Run ID</th></tr></thead>
+    <thead><tr><th>#</th><th>Player</th><th>Survived</th><th class="num">Score</th><th class="num">Time</th></tr></thead>
     <tbody id="rows"></tbody>
   </table>
 </main>

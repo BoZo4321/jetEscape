@@ -40,13 +40,13 @@ describe("server API", () => {
   });
   afterEach(() => new Promise((r) => server.close(r)));
 
-  it("stores a run once, ranks it and shows it on leaderboard and booth", async () => {
+  it("stores a run once, ranks it and shows it on leaderboard and results", async () => {
     const { eventId } = await (await fetch(`${base}/api/config`)).json();
     const run = finishedRun(eventId, "run-1", "Ana");
 
     const first = await post(run);
     expect(first.status).toBe(200);
-    expect(await first.json()).toEqual({ runId: "run-1", rank: 1 });
+    expect(await first.json()).toEqual({ runId: "run-1", rank: 1, nickname: "Ana" });
     expect((await post(run)).status).toBe(200); // exact retry
     expect((await post({ ...run, nickname: "Other" })).status).toBe(409);
     expect((await post({ ...run, runId: "run-2", eventId: "old" })).status).toBe(422);
@@ -55,10 +55,13 @@ describe("server API", () => {
     const lb = await (await fetch(`${base}/api/leaderboard`)).json();
     expect(lb).toHaveLength(1);
     expect(lb[0]).toMatchObject({ nickname: "Ana", ending: "hero" });
-    const booth = await (await fetch(`${base}/api/booth`)).json();
-    expect(booth).toMatchObject({ completedRuns: 1, rescues: 1 });
     const results = await (await fetch(`${base}/api/results`)).json();
-    expect(results).toMatchObject({ completedRuns: 1, rescues: 1, runs: [{ runId: "run-1", nickname: "Ana", ending: "hero" }] });
+    expect(results).toMatchObject({ completedRuns: 1, rescues: 1, runs: [{ nickname: "Ana", ending: "hero" }] });
+    expect(results.runs[0]).not.toHaveProperty("runId");
+
+    // A taken nickname (any case) gets a number.
+    const dup = await post(finishedRun(eventId, "run-3", "ana"));
+    expect((await dup.json()).nickname).toBe("ana 2");
   });
 
   it("answers unknown API routes with JSON 404", async () => {

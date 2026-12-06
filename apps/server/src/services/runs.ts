@@ -1,7 +1,7 @@
-import { parseResultPayload, recomputeResult, UNITS_PER_POINT } from "@jetescape/shared";
+import { NICKNAME_MAX_LENGTH, parseResultPayload, recomputeResult, UNITS_PER_POINT } from "@jetescape/shared";
 import { transaction, type Db } from "../database/db";
 import { getActiveEvent } from "../repositories/events";
-import { findRun, insertRun, rankOf, runCounts, topRuns, type RunRow } from "../repositories/runs";
+import { findRun, insertRun, nicknameTaken, rankOf, runCounts, topRuns, type RunRow } from "../repositories/runs";
 
 export interface ServiceResult {
   status: number;
@@ -16,6 +16,20 @@ const toEntry = (r: RunRow) => ({
   ending: r.ending,
   createdAt: r.receivedAt,
 });
+
+/**
+ * Nicknames are unique per event: a taken name gets a number ("Ana" → "Ana 2", "Ana 3"…),
+ * trimmed so it still fits NICKNAME_MAX_LENGTH. Done on the server because the player
+ * usually enters the name offline.
+ */
+function uniqueNickname(db: Db, eventId: string, wanted: string): string {
+  if (!nicknameTaken(db, eventId, wanted)) return wanted;
+  for (let n = 2; ; n++) {
+    const suffix = ` ${n}`;
+    const name = wanted.slice(0, NICKNAME_MAX_LENGTH - suffix.length).trimEnd() + suffix;
+    if (!nicknameTaken(db, eventId, name)) return name;
+  }
+}
 
 /**
  * POST /api/score: validate, recompute the official score with shared (never trust the client),
@@ -34,7 +48,7 @@ export function submitRun(db: Db, raw: unknown, now: () => Date = () => new Date
     const known = findRun(db, event.id, p.runId);
     if (known) {
       if (known.payloadJson !== payloadJson) return { status: 409, body: { error: "conflicting payload for this runId" } };
-      return { status: 200, body: { runId: p.runId, rank: rankOf(db, event.id, known) } };
+      return { status: 200, body: { runId: p.runId, rank: rankOf(db, event.id, known), nickname: known.nickname } };
     }
 
     const result = recomputeResult(p);
@@ -42,7 +56,7 @@ export function submitRun(db: Db, raw: unknown, now: () => Date = () => new Date
 
     const run: RunRow = {
       runId: p.runId,
-      nickname: p.nickname,
+      nickname: uniqueNickname(db, event.id, p.nickname),
       scoreUnits: result.scoreUnits,
       timeMs: result.timeMs,
       ending: result.ending,
@@ -50,7 +64,7 @@ export function submitRun(db: Db, raw: unknown, now: () => Date = () => new Date
       receivedAt: now().toISOString(),
     };
     insertRun(db, event.id, event.challengeVersion, run);
-    return { status: 200, body: { runId: p.runId, rank: rankOf(db, event.id, run) } };
+    return { status: 200, body: { runId: p.runId, rank: rankOf(db, event.id, run), nickname: run.nickname } };
   });
 }
 
@@ -58,16 +72,11 @@ export function leaderboard(db: Db, limit: number) {
   return topRuns(db, getActiveEvent(db).id, limit).map(toEntry);
 }
 
-export function boothSnapshot(db: Db) {
-  const eventId = getActiveEvent(db).id;
-  return { leaderboard: topRuns(db, eventId, 10).map(toEntry), ...runCounts(db, eventId) };
-}
-
-/** Admin screen: every run of the active event in leaderboard order, plus the booth counters. */
+/** Admin screen: every run of the active event in leaderboard order, plus the counters. */
 export function allResults(db: Db) {
   const eventId = getActiveEvent(db).id;
   return {
-    runs: topRuns(db, eventId, 1000).map((r) => ({ runId: r.runId, ...toEntry(r) })),
+    runs: topRuns(db, eventId, 1000).map(toEntry),
     ...runCounts(db, eventId),
   };
 }

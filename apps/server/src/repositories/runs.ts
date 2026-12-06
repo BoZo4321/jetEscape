@@ -42,6 +42,11 @@ export function findRun(db: Db, eventId: string, runId: string): RunRow | null {
   return row ? toRun(row as unknown as DbRunRow) : null;
 }
 
+/** True when the event already has this nickname (case-insensitive). */
+export function nicknameTaken(db: Db, eventId: string, nickname: string): boolean {
+  return db.prepare("SELECT 1 FROM runs WHERE event_id = ? AND nickname = ? COLLATE NOCASE").get(eventId, nickname) !== undefined;
+}
+
 export function insertRun(db: Db, eventId: string, challengeVersion: string, run: RunRow): void {
   db.prepare(
     `INSERT INTO runs (run_id, event_id, nickname, score_units, time_ms, ending, challenge_version, payload_json, received_at)

@@ -1,4 +1,4 @@
-import type { BoothSnapshot, EventConfig, LeaderboardEntry, RunResultPayload, ScoreResponse } from "./types";
+import type { EventConfig, LeaderboardEntry, RunResultPayload, ScoreResponse } from "./types";
 
 /** status 0 = network failure (offline, DNS, CORS, timeout). */
 export class ApiError extends Error {
@@ -19,7 +19,6 @@ export function isPermanent(e: unknown): boolean {
 export interface ApiClient {
   postScore(payload: RunResultPayload): Promise<ScoreResponse>;
   getLeaderboard(limit?: number): Promise<LeaderboardEntry[]>;
-  getBooth(): Promise<BoothSnapshot>;
   getConfig(): Promise<EventConfig>;
 }
 
@@ -77,15 +76,14 @@ export function createApiClient(base: string, fetchFn: FetchFn = (i, o) => fetch
         body: JSON.stringify(payload),
       });
       if (!isObj(r) || typeof r["runId"] !== "string" || !isNum(r["rank"])) throw new ApiError(502, "Bad score response");
-      return { runId: r["runId"], rank: r["rank"] };
+      return {
+        runId: r["runId"],
+        rank: r["rank"],
+        ...(typeof r["nickname"] === "string" ? { nickname: r["nickname"] } : {}),
+      };
     },
     async getLeaderboard(limit = 10) {
       return entries(await call(`/api/leaderboard?limit=${Math.max(1, Math.floor(limit))}`));
-    },
-    async getBooth() {
-      const r = await call("/api/booth");
-      if (!isObj(r) || !isNum(r["completedRuns"]) || !isNum(r["rescues"])) throw new ApiError(502, "Bad booth response");
-      return { leaderboard: entries(r["leaderboard"]), completedRuns: r["completedRuns"], rescues: r["rescues"] };
     },
     async getConfig() {
       const r = await call("/api/config");

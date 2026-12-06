@@ -2,7 +2,7 @@ import { NICKNAME_MAX_LENGTH, buildResultPayload, formatScore, isNicknameExpired
 import { api } from "../api/client";
 import { LOCAL_EVENT } from "../api/config";
 import { flushOutbox, outbox } from "../api/sync";
-import type { LeaderboardEntry } from "../api/types";
+import type { LeaderboardEntry, ScoreResponse } from "../api/types";
 import { $, HT } from "../ui/dom";
 import { fmtT } from "../ui/hud";
 import { close, pop, setCardTheme } from "../ui/popup";
@@ -30,15 +30,15 @@ function lbRows(list: readonly LbEntry[], mine: number): string {
 
 const fromApi = (list: readonly LeaderboardEntry[]): LbEntry[] => list.map((e) => [e.nickname, e.score, e.timeMs]);
 
-/** Sends the finished run through the outbox; resolves with the server rank, "rejected", or null (offline / still queued). */
-async function submitRun(): Promise<number | "rejected" | null> {
+/** Sends the finished run through the outbox; resolves with the server response, "rejected", or null (offline / still queued). */
+async function submitRun(): Promise<ScoreResponse | "rejected" | null> {
   const payload = buildResultPayload(run.state);
   if (!payload) return null;
   outbox.enqueue(payload);
   for (let attempt = 0; attempt < 2; attempt++) {
     // A flush already running (e.g. from app start) may not include this run yet: try once more.
     const mine = (await flushOutbox(true)).find((o) => o.runId === payload.runId);
-    if (mine?.status === "sent") return mine.response.rank;
+    if (mine?.status === "sent") return mine.response;
     if (mine?.status === "dropped") return "rejected";
     if (mine?.status === "retry") return null;
   }
@@ -110,9 +110,11 @@ export function showResults(playAgain: () => void): void {
     if (run.state.eventId === LOCAL_EVENT) return offline("offline · saved on this phone only");
     save.disabled = true;
     save.textContent = "Saving…";
-    void submitRun().then(async (rank) => {
-      if (rank === null) return offline("offline · will be sent when back online");
-      if (rank === "rejected") return offline("offline · the server did not accept this run");
+    void submitRun().then(async (res) => {
+      if (res === null) return offline("offline · will be sent when back online");
+      if (res === "rejected") return offline("offline · the server did not accept this run");
+      const rank = res.rank;
+      if (res.nickname) nick.value = res.nickname; // "Ana 2" when the name was taken
       try {
         showLocal(fromApi(await api.getLeaderboard(10)), rank <= 10 ? rank - 1 : -1, "");
         note.textContent = rank > 10 ? `You are #${rank}.` : "";

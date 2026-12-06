@@ -5,7 +5,7 @@ import { fmtT } from "../ui/hud";
 
 /** Admin screen (read-only): QR to the game, counters and every run of the active event. */
 interface Results {
-  runs: (LeaderboardEntry & { runId: string })[];
+  runs: LeaderboardEntry[];
   completedRuns: number;
   rescues: number;
 }
@@ -25,7 +25,6 @@ async function drawQr(): Promise<void> {
   const url = gameUrl();
   const png = await QRCode.toDataURL(url, { width: 720, margin: 2, errorCorrectionLevel: "M" });
   el<HTMLImageElement>("qr").src = png;
-  el<HTMLAnchorElement>("qrDownload").href = png;
   el("qrUrl").textContent = url;
 }
 
@@ -36,7 +35,7 @@ function isResults(x: unknown): x is Results {
     typeof r["completedRuns"] === "number" &&
     typeof r["rescues"] === "number" &&
     Array.isArray(r["runs"]) &&
-    r["runs"].every((e) => isEntry(e) && typeof (e as { runId?: unknown }).runId === "string")
+    r["runs"].every(isEntry)
   );
 }
 
@@ -59,7 +58,6 @@ function render(r: Results): void {
     cell(row, label, survived ? "yes" : "no");
     cell(row, run.score.toFixed(1), "num");
     cell(row, fmtT(run.timeMs), "num");
-    cell(row, run.runId.slice(0, 8), "id");
   });
 }
 

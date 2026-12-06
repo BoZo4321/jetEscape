@@ -12,7 +12,6 @@
   <button data-room="1" aria-pressed="false">1 Forest</button>
   <button data-room="2" aria-pressed="false">2 Pond</button>
   <button data-room="3" aria-pressed="false">3 Cave</button>
-  <button id="boothBtn" aria-pressed="false">Booth view</button>
   <div class="hud"><span id="roomName">JetBrains office</span><span>⏱ <b id="timer">00:00</b></span><span>✓ <b id="prog">0/3</b></span></div>
 </nav>
 <main class="stage" id="stage">
@@ -24,23 +23,6 @@
     <div class="card"><h2 id="popT"></h2><div id="popB"></div></div>
   </div>
 </main>
-<section class="boothv" id="boothv" role="dialog" aria-modal="true" aria-labelledby="bvTitle" hidden>
-  <header class="bv-head">
-    <h2 id="bvTitle">ESCAPE.EXE <span>· The Kodee Rescue</span></h2>
-    <button class="bv-close" id="bvClose">Close</button>
-  </header>
-  <div class="bv-body">
-    <div class="bv-board">
-      <div class="bv-sub"><span>Live leaderboard</span><span class="bv-status" id="bvStatus"></span></div>
-      <ol class="bv-list" id="bvList"></ol>
-    </div>
-    <aside class="bv-side">
-      <div class="bv-qr" aria-label="QR code placeholder"><span>QR</span><small>Scan to play</small></div>
-      <div class="bv-stat"><b id="bvRuns">–</b><span>completed runs</span></div>
-      <div class="bv-stat"><b id="bvRescues">–</b><span>Kodee rescues</span></div>
-    </aside>
-  </div>
-</section>
 <script type="module" src="/src/main.ts"></script>
 </body>
 </html>
