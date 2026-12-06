@@ -1,7 +1,7 @@
 {
   "name": "jetescape",
   "private": true,
-  "description": "ESCAPE.EXE \u2013 The Kodee Rescue: offline-capable ASCII escape room for the JetBrains booth",
+  "description": "ESCAPE.EXE – The Kodee Rescue: offline-capable ASCII escape room for the JetBrains booth",
   "workspaces": [
     "apps/*",
     "packages/*"
