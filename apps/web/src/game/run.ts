@@ -39,6 +39,10 @@ export interface RunStore {
   readonly content: GameContent;
   dispatch(action: GameAction): boolean;
   reset(): void;
+  /** Continues a run from a snapshot saved at `pausedAt` (dispatches RESUME). */
+  restore(saved: RunState, pausedAt: number): void;
+  /** Called after every change of the run state (for the snapshot). Returns an unsubscribe function. */
+  subscribe(listener: (state: RunState) => void): () => void;
   /** Fresh run inside `room`. With skipEarlier, earlier rooms are passed with real SKIPs (test runs). */
   startAt(room: number, skipEarlier?: boolean): void;
   /** Score shown at the ending: the real total, or the test override. */
@@ -86,6 +90,10 @@ export function createRunStore(env: RunEnv): RunStore {
     );
   let state = fresh();
   let override: number | null = null;
+  const listeners = new Set<(state: RunState) => void>();
+  const notify = (): void => {
+    for (const l of listeners) l(state);
+  };
   const maxUnits = maxScoreUnits(content.challenges);
   const reduce = (action: GameAction): boolean => {
     const next = gameReducer(state, action, { clock: env.clock, random: env.random, content });
@@ -116,21 +124,35 @@ export function createRunStore(env: RunEnv): RunStore {
       if (!reduce(action)) return false;
       if (action.type === "REBOOT" && override !== null)
         state = { ...state, ending: determineEnding(override, maxUnits, state.frozenConfig.endings) };
+      notify();
       return true;
     },
     reset() {
       state = fresh();
       override = null;
+      notify();
+    },
+    restore(saved, pausedAt) {
+      state = saved;
+      override = null;
+      reduce({ type: "RESUME", pausedAt });
+      notify();
+    },
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
     },
     startAt(room, skipEarlier = false) {
       state = fresh();
       override = null;
       const id = roomIdAt(content, room);
-      if (room <= 0 || id === undefined) return;
-      if (skipEarlier) {
-        reduce({ type: "START" });
-        for (let r = 1; r < room; r++) skipRoom(r);
-      } else state = { ...state, phase: "room-exploration", currentRoom: id };
+      if (room > 0 && id !== undefined) {
+        if (skipEarlier) {
+          reduce({ type: "START" });
+          for (let r = 1; r < room; r++) skipRoom(r);
+        } else state = { ...state, phase: "room-exploration", currentRoom: id };
+      }
+      notify();
     },
     scoreUnits() {
       return override ?? totalScoreUnits(Object.values(state.objectiveResults));

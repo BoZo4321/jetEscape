@@ -4,6 +4,9 @@ import { startOutbox } from "./api/sync";
 import { onAfterGrid, start } from "./engine";
 import { pointsToUnits } from "@jetescape/shared";
 import { TEST } from "./game/config";
+import { snapshots, startPersistence } from "./game/persist";
+import { offerResume } from "./game/resume";
+import { isResumable } from "./persistence/snapshot";
 import { build, initRooms } from "./game/rooms";
 import { run } from "./game/run";
 import { loadSprites } from "./sprites/loader";
@@ -15,9 +18,14 @@ void registerSW({ immediate: true });
 loadSprites();
 onAfterGrid(flushPx);
 
+// Read the stored run before anything can overwrite it.
+const saved = snapshots.load();
+
 start();
 initRooms();
 build(0);
+startPersistence();
+if (saved && isResumable(saved.state)) offerResume(saved);
 void refreshConfig();
 window.addEventListener("online", () => void refreshConfig());
 startOutbox();

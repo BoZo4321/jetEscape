@@ -36,7 +36,8 @@ export function nicknameDeadline(state: RunState): number | null {
 
 /**
  * True when the nickname deadline has passed. The UI should then dispatch
- * SKIP_NICKNAME, both from its countdown and right after restoring a snapshot.
+ * SKIP_NICKNAME, both from its countdown and right after restoring a snapshot
+ * (RESUME first: time while the game was closed does not use up the deadline).
  */
 export function isNicknameExpired(state: RunState, clock: Clock): boolean {
   const deadline = nicknameDeadline(state);

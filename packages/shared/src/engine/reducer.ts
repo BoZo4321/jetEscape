@@ -3,7 +3,7 @@ import { evaluateObjective } from "../evaluators";
 import { maxScoreUnits, skipObjective, submitObjective, totalScoreUnits } from "../scoring";
 import type { RunState } from "../types";
 import type { GameAction } from "./actions";
-import { stopTimer, type Clock } from "./clock";
+import { segmentMs, stopTimer, type Clock } from "./clock";
 import { autoNickname, isNicknameExpired, normalizeNickname } from "../results";
 import { DEFAULT_CONTENT, type GameContent } from "./content";
 import {
@@ -133,6 +133,16 @@ export function gameReducer(state: RunState, action: GameAction, env: EngineEnv)
     case "SKIP_NICKNAME": {
       if (state.phase !== "ending") return state;
       return { ...state, phase: "results", nickname: autoNickname(env.random) };
+    }
+
+    case "RESUME": {
+      if (!Number.isFinite(action.pausedAt)) return state;
+      // challenge-active: activeStartedAt stays, so the closed time counts for the open challenge.
+      // Walking, feedback and the intro are never timed; only the nickname deadline needs a shift.
+      if (state.phase !== "ending" || state.endedAt === null) return state;
+      const now = env.clock.now();
+      const used = segmentMs(state.endedAt, Math.min(action.pausedAt, now));
+      return { ...state, endedAt: now - used };
     }
   }
 }

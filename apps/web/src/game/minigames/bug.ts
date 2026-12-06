@@ -3,7 +3,7 @@ import { HT, $ } from "../../ui/dom";
 import { toast } from "../../ui/hud";
 import { fin, mgShell, onGo, onSkip, onTest, setGo, type ShellSpec } from "../../ui/minigame";
 import { close } from "../../ui/popup";
-import { closeFeedback, skipActive, submitObjective } from "../flow";
+import { closeFeedback, lockedAnswer, skipActive, submitObjective } from "../flow";
 
 export { BUG_CODE, BUG_CORRECT_FIX, BUG_FIXES, BUG_LINE };
 
@@ -13,6 +13,12 @@ export function mgBug(c: ShellSpec): void {
   let step: 1 | 2 = 1;
   let locOk = false;
   let locked = false;
+  // Restored run: the line was already locked before the reload, continue with the fix.
+  const located = lockedAnswer("locate");
+  if (located?.kind === "line") {
+    step = 2;
+    locOk = located.line === BUG_LINE;
+  }
   mgShell(
     c,
     `The code must follow the <b>expected behavior</b> below, but one line is wrong. <b>Step 1:</b> tap the wrong line and confirm. <b>Step 2:</b> choose the line that fixes it.`,

@@ -26,7 +26,7 @@ import { computerRings, createComputer, type Computer } from "../sprites/compute
 import { $ } from "../ui/dom";
 import { onRoomButton, setActiveRoom, setProgress, setRoomName, setTimer, toast } from "../ui/hud";
 import { close, isOpen, pop } from "../ui/popup";
-import { CH, KOTLIN } from "./challenges";
+import { CH, KOTLIN, type Challenge } from "./challenges";
 import { mgBinary } from "./minigames/binary";
 import { mgBug } from "./minigames/bug";
 import { mgGit } from "./minigames/git";
@@ -38,7 +38,7 @@ import { TEST } from "./config";
 import { endingActive, endingBlocksInput, exitCave, initEnding, resetEnding } from "./ending";
 import { showResults } from "./results";
 import { rebootPrompt } from "./reboot";
-import { run } from "./run";
+import { roomIndexOf, run } from "./run";
 import { RS } from "./state";
 
 type Box = readonly [number, number, number, number];
@@ -123,7 +123,13 @@ function openChallenge(o: Computer): void {
   const c = run.computerFor(RS.room, o.q);
   const def = CH[RS.room]?.[o.q];
   if (!c || !def || !run.dispatch({ type: "OPEN_COMPUTER", computerId: c.id })) return;
-  if (def.t === "quiz") mgQuiz(def);
+  mount(def, 0);
+}
+
+/** Shows the minigame of a challenge that is already active in the run (opened, or restored). */
+function mount(def: Challenge, stage: number): void {
+  if (def.t === "final" && stage > 0) mgQuiz(KOTLIN, rebootPrompt);
+  else if (def.t === "quiz") mgQuiz(def);
   else if (def.t === "binary") mgBinary(def);
   else if (def.t === "stack") mgStack(def);
   else if (def.t === "regex") mgRegex(def);
@@ -179,7 +185,9 @@ export function use(t: Target): void {
     return;
   }
   if (o.done) {
-    toast("Already done.");
+    // Final terminal done but no reboot yet (e.g. the page was reloaded in between): offer it again.
+    if (RS.room === 3 && o.q === 2 && rebootPending()) rebootPrompt();
+    else toast("Already done.");
     return;
   }
   if (!run.isUnlocked(RS.room, o.q)) {
@@ -187,6 +195,37 @@ export function use(t: Target): void {
     return;
   }
   openChallenge(o);
+}
+
+/** Every cave computer is done, but REBOOT has not been pressed yet. */
+function rebootPending(): boolean {
+  return run.state.phase === "room-exploration" && run.state.ending === null && run.roomProgress(3) === 3 && RS.room === 3;
+}
+
+/** Results screen "Play again": fresh run in the office. */
+function playAgain(): void {
+  run.reset();
+  build(0);
+}
+
+/**
+ * Continues a run restored from the snapshot: the right room, the open challenge open again,
+ * feedback closed (it is not timed), REBOOT or the results screen where the run stopped.
+ */
+export function enterRestoredRun(): void {
+  build(Math.max(0, roomIndexOf(run.content, run.state.currentRoom)));
+  if (run.state.phase === "challenge-feedback") run.dispatch({ type: "CLOSE_FEEDBACK" });
+  sync(false);
+  const st = run.state;
+  if (st.phase === "challenge-active" && st.activeComputerId !== null) {
+    const computer = run.content.computers.find((x) => x.id === st.activeComputerId);
+    const def = computer ? CH[RS.room]?.[computer.slot - 1] : undefined;
+    if (def) mount(def, st.activeStage ?? 0);
+  } else if (st.phase === "ending") {
+    showResults(playAgain);
+  } else if (rebootPending()) {
+    rebootPrompt();
+  }
 }
 
 export function build(i: number): void {
@@ -269,12 +308,7 @@ export function initRooms(): void {
       use(p);
     }
   });
-  initEnding(() =>
-    showResults(() => {
-      run.reset();
-      build(0);
-    }),
-  );
+  initEnding(() => showResults(playAgain));
   onTap((wx, y) => {
     if (isOpen() || endingBlocksInput()) return true;
     const x = wx - getCamX();
