@@ -61,3 +61,8 @@ Izvor istine: `docs/brief.md`
 - Urađeno: ako se `eventId` snimka razlikuje od aktivnog eventa, dijalog nudi samo „New game” („A new event has started”); provera odmah po keširanom eventu i ponovo kad stigne svež `/api/config` (dok igrač još nije izabrao). `canContinue` u `persistence/snapshot.ts` + test; proba u headless Edge-u za stari i isti event.
 - Odluke i zašto: rezultat partije iz starog eventa server odbija (422), pa nastavak nema smisla; i run sa `"local"` eventom (igran bez ijednog configa) se tada ne nastavlja kad config stigne.
 - Sledeći korak: —
+
+### 2026-12-06 – front – intro soba: poster o JetBrains-u, računar samo o igri (grana `polishing_fixes`)
+- Urađeno: poster na zidu kancelarije je meta za tap (ista površina koju crta `officeGround`, X 0.6–0.76, Y 0.05–0.25; igrač dođe ispod njega) i otvara „About JetBrains” (IDE-ovi, Kotlin, besplatno za studente, 30 reči); računar za dobrodošlicu objašnjava samo igru i ostaje jedini način da se otvore vrata. Tekstovi u `game/office-texts.ts`, test: ≤ 50 reči, bez brojeva/superlativa, sve stavke prisutne. Proba u headless Edge-u: tap na poster i na računar otvaraju prave popup-e.
+- Odluke i zašto: tekstovi na engleskom kao ostatak igre; izgled sobe i postera nepromenjen.
+- Sledeći korak: —
