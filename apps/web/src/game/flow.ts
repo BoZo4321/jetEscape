@@ -17,6 +17,13 @@ export function activeKey<K extends ObjectiveKey["kind"]>(kind: K, suffix?: stri
   return key?.kind === kind ? (key as Extract<ObjectiveKey, { kind: K }>) : undefined;
 }
 
+/** The scored answer of an objective of the active challenge, once it is locked (e.g. after a reload). */
+export function lockedAnswer(suffix: string): ObjectiveAnswer | undefined {
+  const o = activeObjective(suffix);
+  if (!o || run.state.objectiveResults[o.id]?.status !== "locked") return undefined;
+  return run.state.answers[o.id];
+}
+
 /** Submits the same raw answer for every objective of the active challenge (single-objective games). */
 export function submitActive(answer: ObjectiveAnswer): boolean {
   const ch = run.activeChallenge();

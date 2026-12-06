@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0e17">
+<title>ESCAPE.EXE – Leaderboard</title>
+<style>
+  /* Players' page: read-only, phone first. */
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.4 ui-monospace, Menlo, Consolas, monospace; background: #0b0e17; color: #e8ecf4; }
+  main { max-width: 560px; margin: 0 auto; padding: max(16px, env(safe-area-inset-top)) 12px max(24px, env(safe-area-inset-bottom)); }
+  h1 { margin: 4px 0 2px; font-size: 20px; } h1 span { color: #21d789; }
+  .sub { margin: 0 0 14px; color: #8a93a8; font-size: 13px; display: flex; justify-content: space-between; gap: 8px; }
+  #status.off { color: #ffcf5a; }
+  .me { margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; background: #12241c; border: 1px solid #21d789; }
+  ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+  li { display: grid; grid-template-columns: 34px 1fr auto auto; gap: 10px; align-items: center; min-height: 44px; padding: 8px 12px;
+       background: #141826; border-radius: 10px; border: 1px solid transparent; }
+  li .rank { color: #8a93a8; } li:nth-child(-n+3) .rank { color: #ffcf5a; }
+  li .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  li .score { font-weight: 700; font-variant-numeric: tabular-nums; }
+  li .time { color: #8a93a8; font-size: 12px; font-variant-numeric: tabular-nums; }
+  li.hero .name::after { content: " ★"; color: #ffcf5a; }
+  li.mine { background: #12241c; border-color: #21d789; color: #21d789; font-weight: 700; }
+  li.empty { display: block; color: #8a93a8; }
+  .legend { margin: 14px 0 0; color: #8a93a8; font-size: 12px; }
+  a.back { display: block; margin-top: 16px; padding: 12px; min-height: 44px; text-align: center; border-radius: 10px;
+           background: #21d789; color: #07080c; font-weight: 700; text-decoration: none; }
+</style>
+</head>
+<body>
+<main>
+  <h1>ESCAPE.EXE <span>· leaderboard</span></h1>
+  <p class="sub"><span>Updates by itself</span><span id="status" role="status"></span></p>
+  <p class="me" id="me" hidden></p>
+  <ol id="list"><li class="empty">Loading…</li></ol>
+  <p class="legend">★ Kodee rescued · ranked by score, then time at the terminals</p>
+  <a class="back" href="/">Back to the game</a>
+</main>
+<script type="module" src="/src/leaderboard/leaderboard.ts"></script>
+</body>
+</html>

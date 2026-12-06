@@ -3,6 +3,7 @@ import { api } from "../api/client";
 import { LOCAL_EVENT } from "../api/config";
 import { flushOutbox, outbox } from "../api/sync";
 import type { LeaderboardEntry, ScoreResponse } from "../api/types";
+import { leaderboardUrl } from "../board/board";
 import { $, HT } from "../ui/dom";
 import { fmtT } from "../ui/hud";
 import { close, pop, setCardTheme } from "../ui/popup";
@@ -14,6 +15,8 @@ const T = {
   survivor: ["SURVIVOR", "You escaped, but the void took Kodee.", "   o/        .\n  /|    ( @ )\n  / \\    '~'"],
   "system-failure": ["SYSTEM FAILURE", "The black hole swallowed you and Kodee.", "  .  * .\n ( @ @ )\n  '~~~'"],
 } as const;
+
+const SECONDARY_STYLE = "background:#141826;color:#e8ecf4;border:1px solid #2a3042;margin-top:8px";
 
 const INPUT_STYLE =
   "font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid #2a3042;background:#141826;color:#e8ecf4;min-height:44px";
@@ -63,7 +66,7 @@ export function showResults(playAgain: () => void): void {
     `${title} — ${line}`,
     `<pre>${art}</pre><p><b>${formatScore(units)}</b> / 100 points · ${fmtT(ms)} at the terminals</p>
      <div class="opts"><input id="nick" maxlength="${NICKNAME_MAX_LENGTH}" placeholder="Your nickname" autocomplete="off" style="${INPUT_STYLE}"></div>
-     <button class="go" id="save">Save to leaderboard</button><p class="sm" id="nickT"></p><p class="sm" id="lbTag"></p><ol id="lbEnd" style="margin:12px 0 0;padding-left:22px"></ol>`,
+     <button class="go" id="save">Save to leaderboard</button><button class="go" id="seeLb" style="${SECONDARY_STYLE}" hidden>See the leaderboard</button><p class="sm" id="nickT"></p><p class="sm" id="lbTag"></p><ol id="lbEnd" style="margin:12px 0 0;padding-left:22px"></ol>`,
   );
   setCardTheme(e === "hero" ? "green" : e === "survivor" ? "cyan" : "red");
   const nick = $<HTMLInputElement>("nick");
@@ -94,6 +97,13 @@ export function showResults(playAgain: () => void): void {
     };
   };
 
+  /** Only once the server has the run: the page lists stored results and highlights this one. */
+  const showLeaderboardLink = (storedName: string): void => {
+    const see = $<HTMLButtonElement>("seeLb");
+    see.hidden = false;
+    see.onclick = () => location.assign(leaderboardUrl(storedName));
+  };
+
   const saved = (): void => {
     stopTimer();
     shown = true;
@@ -115,6 +125,7 @@ export function showResults(playAgain: () => void): void {
       if (res === "rejected") return offline("offline · the server did not accept this run");
       const rank = res.rank;
       if (res.nickname) nick.value = res.nickname; // "Ana 2" when the name was taken
+      showLeaderboardLink(res.nickname ?? name);
       try {
         showLocal(fromApi(await api.getLeaderboard(10)), rank <= 10 ? rank - 1 : -1, "");
         note.textContent = rank > 10 ? `You are #${rank}.` : "";

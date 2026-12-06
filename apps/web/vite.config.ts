@@ -8,14 +8,15 @@ export default defineConfig({
     VitePWA({
       // A new version waits until every tab of the game is closed: never reload in the middle of a run.
       registerType: "prompt",
-      injectRegister: false, // registered from main.ts only, so the admin page has no service worker
+      injectRegister: false, // registered from main.ts only, so admin and leaderboard pages have no service worker
       manifest: false, // no install prompt needed: the game runs in the browser
       workbox: {
         globPatterns: ["**/*.{js,css,html,png,svg,ico}"],
-        globIgnores: ["admin.html", "assets/admin-*"],
+        // Live, read-only pages: never cached for offline (they only make sense with the server).
+        globIgnores: ["admin.html", "assets/admin-*", "leaderboard.html", "assets/leaderboard-*"],
         navigateFallback: "/index.html",
-        // API, admin and health always go to the network (results are queued by the outbox instead).
-        navigateFallbackDenylist: [/^\/api\//, /^\/admin/, /^\/health/],
+        // API, admin, leaderboard and health always go to the network (results are queued by the outbox instead).
+        navigateFallbackDenylist: [/^\/api\//, /^\/admin/, /^\/leaderboard/, /^\/health/],
         cleanupOutdatedCaches: true,
       },
     }),
@@ -26,10 +27,11 @@ export default defineConfig({
   },
   build: {
     rollupOptions: {
-      // Game at /, operator page at /admin.html (no game engine).
+      // Game at /, booth screen at /admin.html, players' leaderboard at /leaderboard.html (no game engine).
       input: {
         main: fileURLToPath(new URL("./index.html", import.meta.url)),
         admin: fileURLToPath(new URL("./admin.html", import.meta.url)),
+        leaderboard: fileURLToPath(new URL("./leaderboard.html", import.meta.url)),
       },
     },
   },

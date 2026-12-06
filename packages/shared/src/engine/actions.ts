@@ -18,4 +18,11 @@ export type GameAction =
   /** Player entered a nickname on the ending screen (before the deadline). */
   | { type: "SET_NICKNAME"; nickname: string }
   /** Player skipped the nickname, or the deadline passed: automatic "Player NNNNN". */
-  | { type: "SKIP_NICKNAME" };
+  | { type: "SKIP_NICKNAME" }
+  /**
+   * The run was restored from a snapshot saved at `pausedAt` (epoch ms), after the page
+   * was reloaded or evicted. Time while the game was closed is not counted – except for an
+   * open challenge, whose timer keeps running (closing the game to look up an answer must
+   * not pay off).
+   */
+  | { type: "RESUME"; pausedAt: number };

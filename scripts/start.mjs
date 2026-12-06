@@ -12,11 +12,12 @@
  * the current address to ADRESA.txt.
  */
 import { spawn } from "node:child_process";
-import { appendFileSync, existsSync, mkdirSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { networkInterfaces } from "node:os";
 import { dirname, join } from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
+import { killTree, npmFailureReason } from "./launcher-lib.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const args = new Set(process.argv.slice(2));
@@ -27,6 +28,8 @@ const PORT = Number(process.env["PORT"] ?? 8787);
 const IS_WIN = process.platform === "win32";
 const LOG_FILE = join(ROOT, "logs", "start.log");
 const ADDRESS_FILE = join(ROOT, "ADRESA.txt");
+// PIDs of everything the launcher started; the watchdog kills them if the launcher dies (window closed with X).
+const PID_FILE = join(ROOT, "logs", ".launcher-pids.json");
 const DIST = join(ROOT, "apps", "web", "dist");
 // Written after a launcher build: a build made any other way (e.g. with test helpers on) is rebuilt.
 const BUILD_MARKER = join(DIST, ".booth-build");
@@ -41,6 +44,24 @@ const NODE_TS = [
 
 let shuttingDown = false;
 const children = new Set();
+
+const writePids = () => {
+  try {
+    writeFileSync(PID_FILE, JSON.stringify([...children].map((c) => c.pid).filter(Boolean)));
+  } catch {
+    // the watchdog then has nothing to clean up; shutdown() still kills the children
+  }
+};
+/** Every child process goes through here, so shutdown and the watchdog know about it. */
+function track(child) {
+  children.add(child);
+  writePids();
+  child.on("close", () => {
+    children.delete(child);
+    writePids();
+  });
+  return child;
+}
 
 // ---------- logging ----------
 
@@ -92,19 +113,34 @@ async function fail(msg) {
   process.exit(1);
 }
 
+/** Kills server, tunnel and npm with everything they started. Synchronous: safe in exit handlers. */
 function shutdown() {
   shuttingDown = true;
-  for (const child of children) child.kill();
+  for (const child of children) killTree(child.pid);
+  children.clear();
+  rmSync(PID_FILE, { force: true });
 }
+
+// A closed window (X) must not crash the handlers while the console goes away.
+process.stdout.on("error", () => {});
+process.stderr.on("error", () => {});
 
 process.on("SIGINT", () => {
   log("Gasim server i tunel...");
   shutdown();
   process.exit(0);
 });
-process.on("SIGHUP", () => {
-  shutdown();
-  process.exit(0);
+// Window closed with X (Windows: SIGHUP, a few seconds before the process is killed), Ctrl+Break, Terminal closed.
+for (const signal of ["SIGHUP", "SIGBREAK", "SIGTERM"]) {
+  process.on(signal, () => {
+    toFile(`${stamp()}  Prozor zatvoren (${signal}): gasim server i tunel.
+`);
+    shutdown();
+    process.exit(0);
+  });
+}
+process.on("exit", () => {
+  if (children.size > 0) shutdown();
 });
 process.on("uncaughtException", (err) => void fail(`Neočekivana greška: ${err?.stack ?? err}`));
 
@@ -112,24 +148,24 @@ process.on("uncaughtException", (err) => void fail(`Neočekivana greška: ${err?
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-/** Runs a command to the end; output to console + log. Resolves with the exit code. */
-function run(cmd, cmdArgs, { env, prefix = "", shell = false } = {}) {
+/**
+ * Runs a command to the end; output to console + log (and into `collect`, if given).
+ * Resolves with the exit code.
+ */
+function run(cmd, cmdArgs, { env, prefix = "", shell = false, collect } = {}) {
   return new Promise((resolve) => {
-    const child = spawn(cmd, cmdArgs, { cwd: ROOT, env: { ...process.env, ...env }, shell });
-    children.add(child);
-    pipeLines(child.stdout, prefix, false);
-    pipeLines(child.stderr, prefix, false);
+    const child = track(spawn(cmd, cmdArgs, { cwd: ROOT, env: { ...process.env, ...env }, shell }));
+    const onLine = collect ? (line) => collect.push(line) : undefined;
+    pipeLines(child.stdout, prefix, false, onLine);
+    pipeLines(child.stderr, prefix, false, onLine);
     child.on("error", (err) => {
       warn(`${cmd}: ${err.message}`);
       resolve(1);
     });
-    child.on("close", (code) => {
-      children.delete(child);
-      resolve(code ?? 1);
-    });
+    child.on("close", (code) => resolve(code ?? 1));
   });
 }
-const npm = (npmArgs, env) => run("npm", npmArgs, { env, shell: IS_WIN });
+const npm = (npmArgs, env, collect) => run("npm", npmArgs, { env, shell: IS_WIN, collect });
 
 const mtime = (path) => {
   try {
@@ -210,7 +246,8 @@ async function ensureDependencies() {
   const installed = join(ROOT, "node_modules", ".package-lock.json");
   if (existsSync(installed) && mtime(join(ROOT, "package-lock.json")) <= mtime(installed)) return;
   log(existsSync(installed) ? "package-lock.json je noviji od node_modules: npm ci..." : "Nema node_modules: npm ci...");
-  if ((await npm(["ci"])) !== 0) await fail("npm ci nije uspeo (treba internet za preuzimanje paketa).");
+  const output = [];
+  if ((await npm(["ci"], undefined, output)) !== 0) await fail(npmFailureReason(output));
 }
 
 async function ensureBuild() {
@@ -251,15 +288,15 @@ async function startServer() {
   const health = `http://127.0.0.1:${PORT}/health`;
 
   const launch = () => {
-    const child = spawn(process.execPath, [...NODE_TS, "apps/server/src/index.ts"], {
-      cwd: ROOT,
-      env: { ...process.env, PORT: String(PORT) },
-    });
-    children.add(child);
+    const child = track(
+      spawn(process.execPath, [...NODE_TS, "apps/server/src/index.ts"], {
+        cwd: ROOT,
+        env: { ...process.env, PORT: String(PORT) },
+      }),
+    );
     pipeLines(child.stdout, "", false);
     pipeLines(child.stderr, "", false);
     child.on("close", (code) => {
-      children.delete(child);
       if (shuttingDown || firstStart) return;
       warn(`Server se ugasio (kod ${code}). Ponovo ga pokrećem za ${RESTART_DELAY_MS / 1000} s (baza ostaje ista).`);
       setTimeout(() => {
@@ -272,7 +309,10 @@ async function startServer() {
     return child;
   };
 
-  if (await isUp(health)) await fail(`Na portu ${PORT} već radi server. Zatvori stari prozor pa pokreni ponovo.`);
+  if (await isUp(health)) {
+    const hint = IS_WIN ? " ili u Task Manager-u (Ctrl+Shift+Esc) završi procese „Node.js JavaScript Runtime” (node.exe)" : "";
+    await fail(`Na portu ${PORT} već radi server. Zatvori stari prozor pokretača${hint}, pa pokreni ponovo.`);
+  }
   const child = launch();
   let exited = false;
   child.on("close", () => (exited = true));
@@ -327,8 +367,7 @@ async function startTunnel() {
 
   const launch = () => {
     let waitTimer;
-    const child = spawn("cloudflared", ["tunnel", "--url", `http://localhost:${PORT}`], { cwd: ROOT });
-    children.add(child);
+    const child = track(spawn("cloudflared", ["tunnel", "--url", `http://localhost:${PORT}`], { cwd: ROOT }));
     const onLine = (line) => {
       const match = line.match(/https:\/\/(?!api\.)[a-z0-9-]+\.trycloudflare\.com/);
       if (match && match[0] !== address) void announce(match[0], waitTimer);
@@ -343,7 +382,6 @@ async function startTunnel() {
     }, 10_000);
     child.on("close", (code) => {
       clearInterval(waitTimer);
-      children.delete(child);
       if (shuttingDown) return;
       warn(`cloudflared se ugasio (kod ${code}). Ponovo ga pokrećem za ${RESTART_DELAY_MS / 1000} s.`);
       if (address) warn("Tunel dobija NOVU adresu: stari QR više ne važi, admin se otvara ponovo sa novim QR-om.");
@@ -376,11 +414,29 @@ async function startTunnel() {
   launch();
 }
 
+/**
+ * Detached watchdog (no console, survives the window): when this launcher is gone it kills
+ * whatever is still listed in the PID file. Covers closing the window with X even if the
+ * exit handlers above do not get to run.
+ */
+function startWatchdog() {
+  writePids();
+  const watchdog = spawn(process.execPath, [join(ROOT, "scripts", "launcher-watchdog.mjs"), String(process.pid), PID_FILE], {
+    cwd: ROOT,
+    detached: true,
+    stdio: "ignore",
+    windowsHide: true,
+  });
+  watchdog.on("error", (err) => warn(`Watchdog nije pokrenut: ${err.message}`));
+  watchdog.unref();
+}
+
 // ---------- main ----------
 
 toFile(`\n===== ${stamp()}  start ${[...args].join(" ") || "(tunel)"} =====\n`);
 log(`ESCAPE.EXE štand: ${LOCAL ? "lokalni režim" : "tunel"}${RESET ? ", novi event" : ""}${REBUILD ? ", force build" : ""}`);
 await checkNode();
+startWatchdog();
 await ensureDependencies();
 await ensureBuild();
 if (RESET) await resetEvent();
