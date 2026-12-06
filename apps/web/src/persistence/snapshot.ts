@@ -33,6 +33,14 @@ export function isResumable(state: RunState): boolean {
   return state.phase !== "intro" && state.phase !== "results";
 }
 
+/**
+ * A stored run can only be continued in the event it started in: after a reset-event the
+ * server would reject its result, so the player is offered only a new game.
+ */
+export function canContinue(snapshot: Snapshot, activeEventId: string): boolean {
+  return snapshot.state.eventId === activeEventId;
+}
+
 export function createSnapshotStore(storage: SnapshotStorage | null, content: GameContent = DEFAULT_CONTENT): SnapshotStore {
   const clear = (): void => {
     try {

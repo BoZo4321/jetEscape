@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { activeTimeMs, sampleAnswer, type RunState } from "../../../packages/shared/src";
 import { startPersistence } from "../../../apps/web/src/game/persist";
 import { createRunStore } from "../../../apps/web/src/game/run";
-import { SNAPSHOT_KEY, createSnapshotStore, isResumable, type SnapshotStorage } from "../../../apps/web/src/persistence/snapshot";
+import { SNAPSHOT_KEY, canContinue, createSnapshotStore, isResumable, type SnapshotStorage } from "../../../apps/web/src/persistence/snapshot";
 
 const memoryStorage = (): SnapshotStorage & { data: Map<string, string> } => {
   const data = new Map<string, string>();
@@ -164,5 +164,15 @@ describe("a page that has not offered the stored run yet", () => {
     } finally {
       stop();
     }
+  });
+});
+
+describe("event check", () => {
+  it("a run can only be continued in the event it started in", () => {
+    const { store } = withOpenQuiz(); // eventId "ev"
+    const snapshot = { state: store.state, savedAt: 1 };
+    expect(canContinue(snapshot, "ev")).toBe(true);
+    expect(canContinue(snapshot, "new-event")).toBe(false);
+    expect(canContinue(snapshot, "local")).toBe(false);
   });
 });
